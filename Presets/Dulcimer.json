@@ -1,0 +1,89 @@
+{
+  "app": { "name": "StruckRoom", "version": "1.0.0" },
+  "plugin": { "format": "clap", "id": "com.unlikelyware.struckroom" },
+  "meta": { "author": "unlikelyware", "name": "Dulcimer" },
+  "schema": "struckroom.preset",
+  "schemaVersion": 1,
+  "state": {
+    "parameterState": {
+      "Global": {
+        "voiceMode": "1",
+        "glide": "0.010000",
+        "level": "0.450000",
+        "spread": "1.000000"
+      },
+      "Strike": {
+        "type": "0",
+        "hardness": "0.080000",
+        "velToLevel": "1.000000",
+        "velToHardness": "0.500000",
+        "contactMode": "0"
+      },
+      "ModalBank": {
+        "pitch": "0.000000",
+        "material": "0",
+        "modeCount": "48",
+        "stretch": "12",
+        "decayT60": "3.500000",
+        "dampTilt": "0.900000",
+        "dampBellAmount": "0.000000",
+        "dampBellCentre": "2.000000",
+        "dampBellWidth": "0.400000",
+        "strikePosition": "0.100000",
+        "brightness": "0.200000"
+      },
+      "Expression": {
+        "pressToDecay": "0.000000",
+        "timbreToTilt": "0.000000",
+        "timbreToPos": "0.000000"
+      },
+      "Room": {
+        "width": "3.000000",
+        "depth": "2.500000",
+        "roomTrack": "1.000000",
+        "decayTrack": "0.000000",
+        "air": "7.000000",
+        "detail": "12.000000"
+      },
+      "Placement": {
+        "srcX": "0.350000",
+        "srcY": "0.400000",
+        "micX": "0.820000",
+        "micY": "0.600000"
+      },
+      "Mix": {
+        "direct": "1.000000",
+        "early": "1.000000",
+        "late": "1.000000"
+      },
+      "SideWalls": {
+        "absorb": "0.200000",
+        "bright": "5.000000",
+        "ring": "0.300000",
+        "ringMaterial": "10",
+        "ringRatio": "0.500000",
+        "ringDecay": "1.000000",
+        "ringDamp": "1.000000",
+        "link": "1",
+        "shift": "0.400000",
+        "flex": "0.000000",
+        "rattle": "0.000000",
+        "gap": "0.150000"
+      },
+      "FrontBackWalls": {
+        "absorb": "0.200000",
+        "bright": "4.500000",
+        "ring": "0.000000",
+        "ringMaterial": "3",
+        "ringRatio": "0.500000",
+        "ringDecay": "1.500000",
+        "ringDamp": "1.000000",
+        "link": "0",
+        "shift": "0.250000",
+        "flex": "0.000000",
+        "rattle": "0.000000",
+        "gap": "0.150000"
+      }
+    }
+  }
+}

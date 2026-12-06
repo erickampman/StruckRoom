@@ -1,0 +1,89 @@
+{
+  "app": { "name": "StruckRoom", "version": "1.0.0" },
+  "plugin": { "format": "clap", "id": "com.unlikelyware.struckroom" },
+  "meta": { "author": "unlikelyware", "name": "Vibraphone" },
+  "schema": "struckroom.preset",
+  "schemaVersion": 1,
+  "state": {
+    "parameterState": {
+      "Global": {
+        "voiceMode": "1",
+        "glide": "0.010000",
+        "level": "0.500000",
+        "spread": "1.000000"
+      },
+      "Strike": {
+        "type": "0",
+        "hardness": "0.450000",
+        "velToLevel": "1.000000",
+        "velToHardness": "0.600000",
+        "contactMode": "0"
+      },
+      "ModalBank": {
+        "pitch": "0.000000",
+        "material": "2",
+        "modeCount": "24",
+        "stretch": "9",
+        "decayT60": "4.500000",
+        "dampTilt": "0.500000",
+        "dampBellAmount": "0.000000",
+        "dampBellCentre": "2.000000",
+        "dampBellWidth": "0.400000",
+        "strikePosition": "0.220000",
+        "brightness": "-0.100000"
+      },
+      "Expression": {
+        "pressToDecay": "1.000000",
+        "timbreToTilt": "0.800000",
+        "timbreToPos": "0.000000"
+      },
+      "Room": {
+        "width": "5.000000",
+        "depth": "3.500000",
+        "roomTrack": "1.000000",
+        "decayTrack": "0.000000",
+        "air": "10.000000",
+        "detail": "16.000000"
+      },
+      "Placement": {
+        "srcX": "0.300000",
+        "srcY": "0.300000",
+        "micX": "0.650000",
+        "micY": "0.780000"
+      },
+      "Mix": {
+        "direct": "1.000000",
+        "early": "1.000000",
+        "late": "1.100000"
+      },
+      "SideWalls": {
+        "absorb": "0.250000",
+        "bright": "4.000000",
+        "ring": "0.000000",
+        "ringMaterial": "3",
+        "ringRatio": "0.500000",
+        "ringDecay": "1.500000",
+        "ringDamp": "1.000000",
+        "link": "0",
+        "shift": "0.000000",
+        "flex": "0.000000",
+        "rattle": "0.000000",
+        "gap": "0.150000"
+      },
+      "FrontBackWalls": {
+        "absorb": "0.300000",
+        "bright": "4.000000",
+        "ring": "0.000000",
+        "ringMaterial": "3",
+        "ringRatio": "0.500000",
+        "ringDecay": "1.500000",
+        "ringDamp": "1.000000",
+        "link": "0",
+        "shift": "0.000000",
+        "flex": "0.000000",
+        "rattle": "0.000000",
+        "gap": "0.150000"
+      }
+    }
+  }
+}

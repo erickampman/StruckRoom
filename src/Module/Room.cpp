@@ -40,6 +40,10 @@ constexpr double kOutputTrim = 0.35;
 // Applied settings are rebuilt at most this often while a knob moves.
 constexpr double kRebuildSeconds = 0.03;
 
+// A retune's seam: sound written over this long before it is blended from the old taps into the new
+// (see Room.hpp, mOldDirect). Before, so the new note's attack goes through the new taps whole.
+constexpr double kSeamSeconds = 0.005;
+
 // Wall effects. Flex and Rattle depend on level, so they are set against fixed levels,
 // measured at the default patch and full velocity: kObjectRef is the peak of the room's input (the
 // object's sound), kRingRef the peak of a wall resonator's output before its Ring level. A softer
@@ -149,6 +153,8 @@ void Room::reset() {
     for (int k = 0; k < 4; ++k) { mOscC[k] = 1.0f; mOscS[k] = 0.0f; }
     std::fill_n(mDisp, 4, 0.0f);
     std::fill_n(mRattlePrev, 4, 0.0f);
+    mOldOn = false;      // the line is empty: nothing to drain
+    mTapsLive = false;
 }
 
 void Room::setSettings(const Settings& s) {
@@ -326,6 +332,23 @@ ROOM_HOT void Room::retunePitch() {
     mCount = padded;
 
     // --- early paths ---
+    // Keep the taps in use now: what is already in the delay line drains out through them.
+    if (mTapsLive) {
+        mOldDirect = mDirect;
+        mOldLateTap = mLateTap;
+        for (int k = 0; k < 4; ++k) mOldImage[k] = mImage[k];
+        mOldFlexK[0] = mFlexK[0];
+        mOldFlexK[1] = mFlexK[1];
+        float longest = std::max(mOldDirect.delay, mOldLateTap.delay);
+        for (int k = 0; k < 4; ++k)
+            longest = std::max(longest, mOldImage[k].delay + 2.0f * kObjectRef * mOldFlexK[k >> 1]);
+        mSeam = mWrite;
+        mOldEnd = mWrite + (uint32_t)std::min((double)longest, (double)(kDelaySize - 4)) + 4;
+        mOldOn = true;
+    }
+    mTapsLive = true;
+    const float oldOutGain = mOutGain;
+
     const double roomScale = std::pow(f0 / kRefHz, 1.0 - (double)s.roomTrack);
     const double W = std::max(0.05, (double)s.width * roomScale);
     const double D = std::max(0.05, (double)s.depth * roomScale);
@@ -351,6 +374,7 @@ ROOM_HOT void Room::retunePitch() {
     // and late still changes with distance the way it would in a real room.
     mOutGain = (float)(std::sqrt(std::max(dist(S, Mic), 0.1)) * kOutputTrim);
     mLateTap.delay = mDirect.delay;    // the modes start when the sound arrives
+    mOldGain = (mOutGain > 0.0f) ? oldOutGain / mOutGain : 0.0f;
 
     for (int pair = 0; pair < 2; ++pair) {
         const Wall& w = s.wall[pair];
@@ -447,6 +471,16 @@ ROOM_HOT void Room::retunePitch() {
         mRingOutM[k] = (float)(kRingGain * w.ring * spreadGain(rOut));
         mRingOutS[k] = (float)(kRingGain * w.ring * spreadGain(rOut) * ux);
     }
+
+    // The seam's blend ends at the retune, so it may be no longer than the shortest new tap: a new tap
+    // must start out reading only sound that is all the old taps'.
+    if (mOldOn && mSeam == mWrite) {
+        float shortest = std::min(mDirect.delay, mLateTap.delay);
+        for (int k = 0; k < 4; ++k)
+            shortest = std::min(shortest, mImage[k].delay - 2.0f * kObjectRef * mFlexK[k >> 1]);
+        const double seam = std::min(kSeamSeconds * fs, std::floor((double)shortest));
+        mSeamInv = 1.0f / (float)std::max(1.0, seam);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -489,21 +523,63 @@ ROOM_HOT void Room::processChunk(const float* in, float* outL, float* outR, int 
         return mDelay[i & mask] * (1.0f - fr) + mDelay[(i + 1) & mask] * fr;
     };
 
+    // After a retune, the old taps' share of a written sample: 1 until the seam's blend, 0 from the
+    // retune on.
+    auto oldShare = [&](uint32_t i) {
+        return std::clamp((float)(int32_t)(mSeam - i) * mSeamInv, 0.0f, 1.0f);
+    };
+    // readAt split by when the sample was written: the old taps read their share, the new the rest.
+    auto readNew = [&](float delay) {
+        const double pos = (double)mWrite - (double)delay;
+        const double fl  = std::floor(pos);
+        const float  fr  = (float)(pos - fl);
+        const uint32_t i = (uint32_t)(int64_t)fl;
+        return mDelay[i & mask] * (1.0f - oldShare(i)) * (1.0f - fr)
+             + mDelay[(i + 1) & mask] * (1.0f - oldShare(i + 1)) * fr;
+    };
+    auto readOld = [&](float delay) {
+        const double pos = (double)mWrite - (double)delay;
+        const double fl  = std::floor(pos);
+        const float  fr  = (float)(pos - fl);
+        const uint32_t i = (uint32_t)(int64_t)fl;
+        return mDelay[i & mask] * oldShare(i) * (1.0f - fr) + mDelay[(i + 1) & mask] * oldShare(i + 1) * fr;
+    };
+
     const bool anyRing = mRingOn[0] || mRingOn[1];
+    const bool split = mOldOn;
     for (int s = 0; s < n; ++s) {
         mDelay[mWrite & mask] = in ? in[s] : 0.0f;
 
-        const float d = readAt(mDirect.delay);
-        float m = mDirect.gM * d;
-        float sd = mDirect.gS * d;
-        late[s] = readAt(mLateTap.delay);
+        float d, m, sd;
+        if (!split) {
+            d = readAt(mDirect.delay);
+            m = mDirect.gM * d;
+            sd = mDirect.gS * d;
+            late[s] = readAt(mLateTap.delay);
+        } else {
+            d = readNew(mDirect.delay);
+            const float dOld = readOld(mOldDirect.delay) * mOldGain;
+            m  = mDirect.gM * d + mOldDirect.gM * dOld;
+            sd = mDirect.gS * d + mOldDirect.gS * dOld;
+            late[s] = readNew(mLateTap.delay) + readOld(mOldLateTap.delay) * mOldGain;
+        }
 
         for (int k = 0; k < 4; ++k) {
             const int pair = k >> 1;
             // Flex: the wall gives under the pressure on it (its displacement follows the reflection,
             // low-passed at f0), so the path, and the delay, lengthens with it.
             const float delay = std::clamp(mImage[k].delay + mFlexK[pair] * mDisp[k], 1.0f, (float)(kDelaySize - 4));
-            float v = readAt(delay);
+            float v;
+            if (!split) {
+                v = readAt(delay);
+            } else {
+                // The old path's sound joins the new one's filter and gains: scaled by the ratio of
+                // their gains, which a uniform rescale of the room keeps the same on omni and figure-8.
+                const float oldDelay = std::clamp(mOldImage[k].delay + mOldFlexK[pair] * mDisp[k],
+                                                  1.0f, (float)(kDelaySize - 4));
+                const float r = (std::fabs(mImage[k].gM) > 1e-12f) ? mOldImage[k].gM / mImage[k].gM : 0.0f;
+                v = readNew(delay) + readOld(oldDelay) * r * mOldGain;
+            }
             if (mShiftOn[pair]) {
                 // Shift: the Hilbert pair's two outputs, turned by this path's oscillator, move every
                 // partial by the same number of Hz.
@@ -544,6 +620,7 @@ ROOM_HOT void Room::processChunk(const float* in, float* outL, float* outR, int 
         side[s] = sd;
         ++mWrite;
     }
+    if (split && (int32_t)(mWrite - mOldEnd) >= 0) mOldOn = false;   // drained
 
     // Once a chunk: the oscillators back onto the unit circle (float rounding drifts their level),
     // and the effects' filter states clear of denormals as a tail fades.

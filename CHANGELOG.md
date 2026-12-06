@@ -5,6 +5,21 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
 
 ## [Unreleased]
 
+### Added
+
+- Fifteen factory presets: Vibraphone, Celesta, Tubular Chime, Steel Pan, Hand Drum, Kalimba Box,
+  Struck String, Dulcimer, Upright Piano, Temple Gong, Fibonacci Cloud, Rattle Can, Metal Closet,
+  Bending Room and Glide Bar, each in a room of its own.
+
+### Changed
+
+- Marimba, Glass Bell, Tine EP and Wood Block each have a room of their own.
+
+### Fixed
+
+- A click at the note-on of a voice that was still ringing, with Room Track on: the room's retune
+  moved the tail's reflections at once. The tail now finishes along the old paths.
+
 ## [0.9.1] - 2026-11-26
 
 ### Added

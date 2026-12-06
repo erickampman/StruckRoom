@@ -134,6 +134,20 @@ private:
     };
     Path  mDirect, mLateTap;
     Path  mImage[4];             // 0,1 side walls; 2,3 front/back
+    // A retune (a strike; Room Track sizes the room by the note) moves every tap at once. Read
+    // through the new taps, a tail still in the delay line would jump: a click at every note-on of a
+    // ringing voice. So the line is split by when the sound was written: what was in it before the
+    // retune drains out through the old taps, what comes after goes through the new ones, with
+    // kSeamSeconds of blend at the seam. Only the previous tuning is kept: a retune while the old
+    // taps are still draining drops the older ones.
+    Path     mOldDirect, mOldLateTap, mOldImage[4];
+    float    mOldFlexK[2] = {0, 0};   // Flex's depth scales with the note too
+    float    mOldGain = 1.0f;         // the old output gain over the new: mOutGain applies to both
+    bool     mOldOn = false;          // old taps still draining
+    bool     mTapsLive = false;       // false after reset: nothing in the line to drain
+    uint32_t mSeam = 0;               // write index of the retune
+    uint32_t mOldEnd = 0;             // write index past which the old taps read nothing
+    float    mSeamInv = 1.0f;         // 1 / seam length, samples
     float mLP[4]  = {0, 0, 0, 0};   // each reflection's one-pole state
     float mLPa[2] = {0, 0};         // per pair: one-pole coefficient
     float mReflG[2] = {1, 1};       // per pair: sqrt(1 - absorb)

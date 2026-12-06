@@ -27,7 +27,9 @@ Mid/Side pair:
   from the walls' absorption.
 
 The room is tuned at each strike and then left alone: pitch bend and glide move the object, not the
-room.
+room. When a voice that is still ringing is struck again, the sound already on its way through the
+room finishes along the old paths, and only what follows the strike takes the new ones, so the
+retune doesn't click.
 
 | Group | Parameters | Notes |
 |---|---|---|

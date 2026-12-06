@@ -38,48 +38,48 @@
         "timbreToPos": "0.000000"
       },
       "Room": {
-        "width": "3.000000",
-        "depth": "2.200000",
+        "width": "2.500000",
+        "depth": "2.000000",
         "roomTrack": "1.000000",
         "decayTrack": "0.000000",
-        "air": "12.000000",
+        "air": "5.000000",
         "detail": "12.000000"
       },
       "Placement": {
-        "srcX": "0.310000",
-        "srcY": "0.370000",
-        "micX": "0.620000",
-        "micY": "0.710000"
+        "srcX": "0.450000",
+        "srcY": "0.400000",
+        "micX": "0.600000",
+        "micY": "0.600000"
       },
       "Mix": {
-        "direct": "1.000000",
-        "early": "1.000000",
-        "late": "1.000000"
+        "direct": "1.200000",
+        "early": "0.900000",
+        "late": "0.600000"
       },
       "SideWalls": {
-        "absorb": "0.150000",
-        "bright": "5.000000",
+        "absorb": "0.450000",
+        "bright": "3.500000",
         "ring": "0.000000",
         "ringMaterial": "3",
         "ringRatio": "0.500000",
         "ringDecay": "1.500000",
         "ringDamp": "1.000000",
         "link": "0",
-        "shift": "0.000000",
+        "shift": "0.300000",
         "flex": "0.000000",
         "rattle": "0.000000",
         "gap": "0.150000"
       },
       "FrontBackWalls": {
-        "absorb": "0.150000",
-        "bright": "5.000000",
+        "absorb": "0.500000",
+        "bright": "3.000000",
         "ring": "0.000000",
         "ringMaterial": "3",
         "ringRatio": "0.500000",
         "ringDecay": "1.500000",
         "ringDamp": "1.000000",
         "link": "0",
-        "shift": "0.000000",
+        "shift": "0.200000",
         "flex": "0.000000",
         "rattle": "0.000000",
         "gap": "0.150000"
