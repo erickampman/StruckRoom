@@ -5,6 +5,8 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-08
+
 ### Added
 
 - Fifteen factory presets: Vibraphone, Celesta, Tubular Chime, Steel Pan, Hand Drum, Kalimba Box,
