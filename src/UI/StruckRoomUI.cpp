@@ -707,8 +707,15 @@ protected:
     // event loop starts pumping, so the window loads mis-sized (top gap, bottom row clipped)
     // until a manual resize. Re-assert the default size once on the first idle tick to force
     // the host to apply correct geometry, which drives onResize() -> layout().
+    // Not on macOS: there the CLAP glue below owns the size (host points x the live backing scale,
+    // applySize()), and this setSize() is in PIXELS — pugl divides it by the screen's scale, so on
+    // a Retina display it shrank the editor to a quarter of its area and undid any resize the host
+    // had already applied.
     void uiIdle() override
     {
+#ifdef DISTRHO_OS_MAC
+        return;
+#endif
         if (fInitialSizeNudged) return;
         fInitialSizeNudged = true;
         setSize(DISTRHO_UI_DEFAULT_WIDTH, DISTRHO_UI_DEFAULT_HEIGHT);
@@ -1054,6 +1061,8 @@ struct GuiState {
     uint32_t width  = DISTRHO_UI_DEFAULT_WIDTH;
     uint32_t height = DISTRHO_UI_DEFAULT_HEIGHT;
     double appliedScale = 0.0;   // the scale the UIExporter's pixel size was last derived with
+    // Timer ticks left to keep repainting after a scale change (see ss_gui_on_timer).
+    int repaintTicksAfterScaleChange = 0;
     bool timerRegistered = false;
     clap_id timerId = 0;
 #ifdef __APPLE__
@@ -1087,9 +1096,15 @@ void applySize(GuiState* gui)
 {
     if (!gui->exporter) return;
     const double scale = liveScale(gui);
+    const bool scaleChanged = gui->appliedScale > 0.0 && scale != gui->appliedScale;
     gui->appliedScale = scale;
     gui->exporter->setWindowSizeFromHost(uint(std::lround(gui->width  * scale)),
                                          uint(std::lround(gui->height * scale)));
+    if (scaleChanged)
+        gui->repaintTicksAfterScaleChange = 30;   // ~0.5 s at ~60 fps; see ss_gui_on_timer
+    // Redraw now: a rescale from the timer (window moved to another display) otherwise waited for
+    // the next input event — the editor needed a click before it showed the new scale.
+    gui->exporter->repaint();
 }
 
 #ifdef __APPLE__
@@ -1321,6 +1336,14 @@ extern "C" void ss_gui_on_timer(const clap_plugin_t* plugin, clap_id)
     // The host window moved to a screen with a different backing scale (or the size was set before
     // it was in a window): re-derive the pixel size so drawing and mouse agree again.
     if (liveScale(gui) != gui->appliedScale) applySize(gui);
+    // macOS defers drawing for a view whose window is being moved to another display, so the
+    // repaint applySize() requested during the move may never reach the screen — the editor kept
+    // its old look until a click redrew it. Keep asking for a short while so one repaint lands
+    // after the move has settled. Ported from PolygraphModularUnified (acd7cec).
+    if (gui->repaintTicksAfterScaleChange > 0) {
+        --gui->repaintTicksAfterScaleChange;
+        gui->exporter->repaint();
+    }
     gui->exporter->plugin_idle();
 }
 
