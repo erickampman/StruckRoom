@@ -5,6 +5,8 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-19
+
 ### Fixed
 
 - macOS: after the editor was dragged to a display with a different scale (a Retina and a
