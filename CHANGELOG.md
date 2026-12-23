@@ -5,6 +5,10 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
 
 ## [Unreleased]
 
+### Added
+
+- The editor's header shows the version; a build off a release's tag adds its commit.
+
 ## [0.9.3] - 2026-12-19
 
 ### Fixed

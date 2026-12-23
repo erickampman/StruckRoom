@@ -37,7 +37,8 @@ MIDI controller setup (MPE on/off and the like) stays out of presets.
 ## MIDI 2.0 and MPE
 
 MIDI 2.0 per-note messages and CLAP note expressions are the main path. MPE is accepted as a
-compatibility input (an Off/On switch, lower zone); nothing in this family of projects sends MPE.
+compatibility input (an Off/On switch, lower zone); in this family of projects only
+KeyboardEDO sends MPE, as an option.
 
 ## Threads
 

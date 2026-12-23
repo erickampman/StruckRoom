@@ -40,6 +40,7 @@
 #include "GroupBox.hpp"
 #include "HeaderButton.hpp"
 #include "HelpButton.hpp"
+#include "uw/dgl/VersionText.hpp"   // uw-core: the version in the header
 #include "Knob.hpp"
 #include "Logo.hpp"
 #include "PopupMenu.hpp"
@@ -699,6 +700,11 @@ protected:
             text(fTitleX, 20 * s, "StruckRoom", nullptr);
             fillColor(Color(150, 154, 162)); fontSize(12 * s);
             text(fTitleX + 132 * s, 22 * s, "struck, in a room", nullptr);
+            // The version (uw-core's cmake/UwVersion.cmake), under the subtitle: the tabs, centred
+            // in the header, leave no room after it. A dev build shows its commit.
+            const float versionLimit = static_cast<float>(fTabBar->getAbsoluteX()) - 12 * s;
+            DGL_NAMESPACE::uwversion::drawAt(*this, fTitleX + 132 * s, 37 * s, "v" STRUCKROOM_VERSION_DISPLAY,
+                                             10 * s, versionLimit, Color(110, 114, 122));
         }
     }
     void onResize(const ResizeEvent& ev) override { UI::onResize(ev); layout(); }
