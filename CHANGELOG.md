@@ -5,6 +5,14 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-24
+
+### Fixed
+
+- Linux: the VST3 could crash its host when its editor was opened a second time (in REAPER,
+  clicking the plugin's name in the FX window does this). The CLAP and the macOS builds were not
+  affected.
+
 ## [0.9.4] - 2026-12-24
 
 ### Added
