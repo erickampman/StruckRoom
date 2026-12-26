@@ -408,6 +408,7 @@ public:
                 k->setLabel(s.name);
                 k->setAccentColor(accentFor(i));
                 k->configure(s.min, s.max, s.logarithmic, s.def);
+                k->setInteger(s.integer);
                 if (hasNeutralPoint(i)) k->setOrigin(s.def);
                 k->setRealValue(fValues[i], false);                 // fValues came from the seam
                 k->setFormatter(formatterFor(i));
