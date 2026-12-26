@@ -119,7 +119,7 @@ circles) and strokes are unaffected.
 
 ## Platform-specific code
 
-- `src/UI/BackingScale_mac.mm` (Retina scale) and the AUv2 target are macOS-only.
+- uw-ui's `BackingScale_mac.mm` (Retina scale) and the AUv2 target are macOS-only.
 - There is no VCA: the modal bank's T60 decay is the envelope, so a voice rings on after note-off and
   sends `CLAP_EVENT_NOTE_END` when it falls silent.
 
@@ -134,9 +134,8 @@ plugin/               the shared plugin definition
 src/plugin.cpp        the raw CLAP plugin: entry point, note/audio/params/state/gui extensions,
                         and the DSP glue (MIDI + params → VoiceManager)
 src/plugin_gui.h      the C seam between plugin.cpp and the GUI shell
-src/UI/               the plugin GUI (reusable NanoVG widgets + the panel)
-                        Knob, Slider, Toggle, Dropdown, PopupMenu, TabBar, GroupBox, TitleText,
-                        Logo; PresetKeys / PresetDump (preset menu + dev-only JSON dumper);
+src/UI/               the plugin GUI, built from uw-ui's widgets (external/uw-ui)
+                        PresetKeys / PresetDump (preset menu + dev-only JSON dumper);
                         StruckRoomUI.cpp — composes the controls into labelled groups and hosts
                         them through DPF's UIExporter
 src/Common/           shim + MIDI + params + utilities
@@ -156,6 +155,7 @@ Presets/              factory presets (JSON), compiled into GeneratedPresets.h b
 Resources/            font + logo, embedded into the binary at build time
 test/                 in-process self-tests (see TESTING.md)
 dpf/                  DISTRHO Plugin Framework (submodule, + nested pugl) — the GUI layer only
+external/uw-ui        the editor's shared widgets (submodule; its README has the knob settings)
 external/clap         CLAP headers (submodule, pinned 1.2.9) — the plugin and the tests
 external/clap-wrapper free-audio's clap-wrapper (submodule, v0.16.0) — the VST3 and AUv2 builds
 external/vst3sdk      Steinberg VST3 SDK (submodule; only base, cmake, pluginterfaces, public.sdk)

@@ -62,7 +62,7 @@ The host saves every parameter with its project.
 
 **The Walls tab:** the **Side walls** and **Front / back walls** panels side by side, each three rows of four controls, over the [room decay plot](#room-decay) across the bottom.
 
-Each panel has its own colour: steel for Global, amber for Strike, green for Object, violet for Decay, copper for Timbre and teal for Expression; blue for Room, sand for Placement and rose for Mix; coral for the side walls and mint for the front and back walls. Each knob shows its name above it and its value below.
+Each panel has its own colour: steel for Global, amber for Strike, green for Object, violet for Decay, copper for Timbre and teal for Expression; blue for Room, sand for Placement and rose for Mix; coral for the side walls and mint for the front and back walls. Each knob shows its name above it and its value below, and its ring fills up to the value. On knobs with a setting that does nothing (Pitch, Stretch, Bell Amt, Brightness and the Expression knobs), a small mark on the ring shows where that is, and the ring fills from there.
 
 **Resizing:** drag the host window's corner. The panel keeps its shape (1080 × 640) and scales everything in it; the smallest size is 864 × 512.
 :::

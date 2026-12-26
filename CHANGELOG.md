@@ -5,6 +5,12 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
 
 ## [Unreleased]
 
+### Changed
+
+- The editor's knobs are flat: a solid cap with a pointer, and a ring in the panel's colour that
+  shows the value. On Pitch, Stretch, Bell Amt, Brightness and the Expression knobs the ring fills
+  from the value that does nothing, which has a small mark.
+
 ## [0.9.5] - 2026-12-24
 
 ### Fixed

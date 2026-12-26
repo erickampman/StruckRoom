@@ -15,3 +15,6 @@
 [submodule "external/uw-core"]
 	path = external/uw-core
 	url = https://github.com/erickampman/uw-core.git
+[submodule "external/uw-ui"]
+	path = external/uw-ui
+	url = https://github.com/erickampman/uw-ui.git

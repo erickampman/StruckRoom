@@ -34,18 +34,20 @@
 #include <vector>
 
 #include "DistrhoPluginInfo.h"
-#include "Dropdown.hpp"
+#include "uw/ui/BackingScale.hpp" // uw-ui: the shared widgets
+#include "uw/ui/Dropdown.hpp"
 #include "EmbeddedResources.hpp" // build-time codegen: logo PNG and help page bytes
 #include "GeneratedPresets.h"     // build-time codegen from Presets/*.json (see tools/gen_presets.py)
-#include "GroupBox.hpp"
-#include "HeaderButton.hpp"
-#include "HelpButton.hpp"
+#include "uw/ui/GroupBox.hpp"
+#include "uw/ui/HeaderButton.hpp"
+#include "uw/ui/HelpButton.hpp"
+#include "uw/dgl/HelpWindow.hpp"   // uw-core: the help page in its own window
 #include "uw/dgl/VersionText.hpp"   // uw-core: the version in the header
-#include "Knob.hpp"
-#include "Logo.hpp"
-#include "PopupMenu.hpp"
+#include "uw/ui/Knob.hpp"
+#include "uw/ui/Logo.hpp"
+#include "uw/ui/PopupMenu.hpp"
 #include "RoomMap.hpp"
-#include "TabBar.hpp"
+#include "uw/ui/TabBar.hpp"
 #include "PresetKeys.hpp"         // param -> preset-JSON key map, shared with the dumper
 #include "PresetDump.hpp"         // dev-only JSON patch dumper (no-op unless STRUCKROOM_PRESET_DUMP=1)
 #include "PresetFile.hpp"         // Save / Load: the patch as preset JSON
@@ -72,6 +74,7 @@ using DGL_NAMESPACE::Logo;
 using DGL_NAMESPACE::PopupMenu;
 using DGL_NAMESPACE::RoomMap;
 using DGL_NAMESPACE::TabBar;
+using DGL_NAMESPACE::uiTheme;
 
 // Category accent palette (struck-instrument scheme): global=steel, strike=amber, object=green,
 // decay=violet, output=copper. Reused for panels, knobs, and the spectrum.
@@ -359,6 +362,9 @@ public:
             fValues[i] = fPlugin != nullptr ? static_cast<float>(ss_param_value(fPlugin, i))
                                             : kParams[i].def;
 
+        uiTheme().panel       = Color(46, 40, 22);   // olive
+        uiTheme().panelBorder = Color(80, 70, 42);
+
         fSpectrum  = std::make_unique<ModalSpectrum>(this);
         fRoomMap   = std::make_unique<RoomMap>(this, this);
         fRoomMap->setColors(colObject(), Color(230, 230, 236), colSideWalls(), colFBWalls());
@@ -402,6 +408,7 @@ public:
                 k->setLabel(s.name);
                 k->setAccentColor(accentFor(i));
                 k->configure(s.min, s.max, s.logarithmic, s.def);
+                if (hasNeutralPoint(i)) k->setOrigin(s.def);
                 k->setRealValue(fValues[i], false);                 // fValues came from the seam
                 k->setFormatter(formatterFor(i));
                 g->addControl(k.get());
@@ -428,10 +435,11 @@ public:
         fPresetDropdown->setIndex(-1); // no preset selected until the user picks one
 
         // help.md shows the logo as "Unlikelyware.png".
-        fHelpButton = std::make_unique<HelpButton>(this, "StruckRoom Help",
-            EmbeddedResources::helpData, EmbeddedResources::helpDataSize,
-            std::vector<DGL_NAMESPACE::uwhelp::Image>{{"Unlikelyware.png", EmbeddedResources::Unlikelyware_Final_ColorData,
-                                                       EmbeddedResources::Unlikelyware_Final_ColorDataSize}});
+        fHelpButton = std::make_unique<HelpButton>(this, [this] {
+            fHelp.open(*this, "StruckRoom Help", EmbeddedResources::helpData, EmbeddedResources::helpDataSize,
+                       {{"Unlikelyware.png", EmbeddedResources::Unlikelyware_Final_ColorData,
+                         EmbeddedResources::Unlikelyware_Final_ColorDataSize}});
+        });
         fHelpButton->setLabel("Help");
 
         // Save / Load the patch as a preset file (PresetFile.hpp), through the system file dialog.
@@ -920,6 +928,20 @@ private:
         }
     }
 
+    // Parameters with a value that means "no effect", which is also their default: 0, and 9 for
+    // Stretch. Their knobs' rings fill from there rather than from the minimum.
+    static bool hasNeutralPoint(uint32_t i)
+    {
+        switch (i)
+        {
+        case kParamPitch: case kParamStretch: case kParamDampBellAmount: case kParamBrightness:
+        case kParamPressToDecay: case kParamTimbreToTilt: case kParamTimbreToPos:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     static Color accentFor(uint32_t i)
     {
         switch (i)
@@ -1024,6 +1046,7 @@ private:
     std::unique_ptr<Logo>          fLogo;
     std::unique_ptr<Dropdown>      fPresetDropdown;
     std::unique_ptr<HelpButton>    fHelpButton;
+    DGL_NAMESPACE::uwhelp::HelpOpener fHelp;            // the help window, while the editor is open
     std::unique_ptr<HeaderButton>  fSaveButton, fLoadButton;
     Browse                         fBrowsing = Browse::None;
     std::string                    fPatchName;          // the saved / loaded patch, "" for none yet
@@ -1076,19 +1099,15 @@ struct GuiState {
 #endif
 };
 
-#ifdef __APPLE__
-extern "C" double ss_gui_backing_scale(uintptr_t nsView);   // BackingScale_mac.mm
-#endif
-
 // Host units → UIExporter pixels. On macOS this is the backing scale of the window the editor is in
 // RIGHT NOW, deliberately not UIExporter::getScaleFactor(): DPF caches that once, possibly from the
 // wrong screen, and never updates it, while pugl maps mouse positions with the live value — see
-// BackingScale_mac.mm. On X11, CLAP sizes are already physical pixels, so there is nothing to convert
+// uw-ui's BackingScale_mac.mm. On X11, CLAP sizes are already physical pixels, so there is nothing to convert
 // (matching DPF's own CLAP wrapper, which scales on macOS only).
 double liveScale(const GuiState* gui)
 {
 #ifdef __APPLE__
-    return ss_gui_backing_scale(gui->parentWindow);
+    return uw_ui_backing_scale(gui->parentWindow);
 #else
     (void)gui;
     return 1.0;
