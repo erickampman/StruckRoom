@@ -83,14 +83,14 @@ The review, its evidence and its limits: [STABILITY.md](STABILITY.md).
 - [x] `ModalBank`: coefficients and state in `double` (2026-12-27). About 30% more CPU in the bank, 0.14% of a core for 64 modes at 48 kHz. This covers the walls as well
 - [ ] Compare the presets by ear, before and after
 - [x] `FinalModule`: a non-finite sample becomes silence and empties the DC blocker; a reset procedure empties it too (2026-12-27)
-- [ ] `ModalBank`: carry each ringing mode's amplitude and phase over a retune, as StruckKit's `retuneState()` does
+- [x] `ModalBank`: each ringing mode's amplitude and phase carry over a retune, as in StruckKit, and a mode dropped from the count is cleared (2026-12-28)
 
 ### Unit tests
-In `test/pm_stability_test.cpp` (ctest `pm-stability`). It fails on the 0.9.5 bank and output stage.
+In `test/pm_stability_test.cpp` (ctest `pm-stability`). It fails on the 0.9.5 bank and output stage; the retune checks fail without the carry-over.
 - [x] Poles: for 0.1 to 40 Hz, T60 0.05 to 60 s, at 44.1, 48, 96 and 192 kHz, every `ModalBank` mode has both poles strictly inside the circle
 - [x] Long ring: note 0, Pitch -4, T60 20 s, for 12 s at 48 kHz and 6 s at 192 kHz stays finite and ends quieter than it began
 - [x] Walls: Ring 2, ratio 1/16, T60 20 s, material index 7, notes 28 to 41 at 192 kHz die away
 - [x] Room modes: a room without wall absorption, at fundamentals of 21, 55 and 220 Hz, dies away at 48 and 192 kHz
 - [x] Factory presets: covered by the pole sweep, since the `double` bank is stable at every frequency and T60
 - [x] Non-finite input: feed `FinalModule` NaN and infinity, then a sine; the output is finite throughout and the sine comes back
-- [ ] Retune: a ringing mode moved down two octaves, and one under vibrato, never exceeds its struck level by more than a set margin
+- [x] Retune: a ringing mode jumped down three octaves or up two stays within 2% of its level, one under vibrato within 3%, and a held note moved by the Pitch knob within 5%

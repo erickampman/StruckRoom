@@ -186,12 +186,19 @@ void ModalBank::recomputeIfDirty() {
     if (!mDirty) return;
     mDirty = false;
 
-    if (!mMaterial || mMaterial->count <= 0) {
-        mModeCount = 0;
-        return;
-    }
+    // Coefficients the bank is ringing on right now, so the state can be carried across the
+    // retune (see retuneState below).
+    double oldA1[kMaxModes], oldA2[kMaxModes];
+    const int oldCount = mModeCount;
+    std::copy_n(mA1, oldCount, oldA1);
+    std::copy_n(mA2, oldCount, oldA2);
 
-    mModeCount = std::min(mRequestedModes, mMaterial->count);
+    mModeCount = (mMaterial && mMaterial->count > 0) ? std::min(mRequestedModes, mMaterial->count) : 0;
+
+    // A mode dropped from the count stops for good. Left as it was, it would come back when the
+    // count goes up again, read with coefficients it never rang on.
+    for (int i = mModeCount; i < oldCount; ++i) mY1[i] = mY2[i] = 0.0;
+    if (mModeCount == 0) return;
 
     const double fs      = mSampleRate;
     const double nyquist = 0.5 * fs * kNyquistMargin;
@@ -264,6 +271,12 @@ void ModalBank::recomputeIfDirty() {
         energy += a * a;
     }
 
+    // Keep every still-ringing mode at the amplitude and phase it had before the retune.
+    const int carried = std::min(oldCount, mModeCount);
+    for (int i = 0; i < carried; ++i) {
+        retuneState(i, oldA1[i], oldA2[i]);
+    }
+
     const double norm = (energy > 0.0) ? (1.0 / std::sqrt(energy)) : 0.0;
 
     for (int i = 0; i < mModeCount; ++i) {
@@ -286,6 +299,36 @@ void ModalBank::recomputeIfDirty() {
         mPanL[i] = std::cos(ang);
         mPanR[i] = std::sin(ang);
     }
+}
+
+// Carry mode i's ringing state across a coefficient change.
+//
+// The resonator stores its state as the last two outputs, not as an amplitude and phase. While it
+// rings freely, y[n] = A r^n sin(n w + phi), so with u = r * y2:
+//
+//     y1 = A sin(theta)          u = A sin(theta - w)
+//  => A cos(theta) = (y1 cos(w) - u) / sin(w)
+//
+// Reading (y1, y2) with NEW coefficients as if they were old ones gives the wrong amplitude: the
+// same pair of samples means a bigger oscillation at a lower w (amplitude ~ 1/sin w), so a
+// downward bend or glide would pump energy into a ringing bank (up to double for an octave down).
+// Instead, recover A cos(theta) with the old (w, r) and rebuild y2 for the new ones, keeping y1.
+// Amplitude and phase are then continuous, and the bank can be retuned while it rings.
+void ModalBank::retuneState(int i, double oldA1, double oldA2) {
+    if (mY1[i] == 0.0 && mY2[i] == 0.0) return;
+    if (oldA2 >= 0.0 || mA2[i] >= 0.0) return;   // a muted mode on either side: nothing to map
+
+    const double rOld = std::sqrt(-oldA2);
+    const double rNew = std::sqrt(-mA2[i]);
+    const double cOld = oldA1 / (2.0 * rOld), cNew = mA1[i] / (2.0 * rNew);
+    const double sOld = std::sqrt(std::max(0.0, 1.0 - cOld * cOld));
+    const double sNew = std::sqrt(std::max(0.0, 1.0 - cNew * cNew));
+    if (sOld < 1.0e-6) return;   // under 0.03 Hz at 192 kHz: no phase to resolve. Left as is, a
+                                 // mode moved up from there only gets quieter.
+
+    const double y1 = mY1[i];
+    const double aCos = (y1 * cOld - rOld * mY2[i]) / sOld;   // A cos(theta)
+    mY2[i] = (y1 * cNew - aCos * sNew) / rNew;
 }
 
 void ModalBank::flushDenormals() {

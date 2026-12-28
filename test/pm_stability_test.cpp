@@ -1,6 +1,8 @@
 // pm_stability_test — nothing that rings may grow, and nothing non-finite may stay (STABILITY.md).
 //   - Every ModalBank mode has its poles inside the unit circle, down to thousandths of a hertz.
 //   - A non-finite excitation sample costs the bank a block, not the mode.
+//   - A ringing mode keeps its level when its pitch moves, by a jump or under vibrato, and a mode
+//     dropped from the count stays silent.
 //   - The output stage turns NaN and infinity into silence and then recovers; reset empties it.
 //   - A very low note with a long decay (note 0, Pitch -4, T60 20 s) stays finite and dies away.
 //   - Ringing walls four octaves below the note die away.
@@ -90,6 +92,101 @@ static void testBankRecovers() {
       }
       CHECK(finite && peak > 0.1f, "the bank rings again after a non-finite sample (peak %g)", peak);
    }
+}
+
+// --- retuning a ringing bank ----------------------------------------------------------------------
+
+static const ModalMode     kOneMode[] = { { 1.0f, 1.0f, 1.0f } };
+static const ModalMaterial kOne       = { kOneMode, 1, "one" };
+
+// One mode, no decay to speak of, struck by a unit impulse.
+static void strikeOne(ModalBank& b, float hz, float t60) {
+   b.setSampleRate(48000.0);
+   b.setMaterial(kOne);
+   b.setModeCount(1);
+   b.setFundamental(hz);
+   b.setDecayT60(t60);
+   b.setDampTilt(0.0f);
+   b.setSpread(0.0f);
+   float in[1] = { 1.0f }, L[1], R[1];
+   b.processBlock(in, L, R, 1);
+}
+
+static float ringOn(ModalBank& b, int n) {
+   float L[64], R[64], peak = 0.0f;
+   for (; n > 0; n -= 64) {
+      const int k = std::min(n, 64);
+      b.processBlock(nullptr, L, R, k);
+      for (int i = 0; i < k; ++i) peak = std::fmax(peak, std::fabs(L[i]));
+   }
+   return peak;
+}
+
+// Each is judged against a bank struck the same way and never retuned, so the decay cancels out.
+static void testRetuneJump() {
+   for (const float to : { 27.5f, 55.0f, 110.0f, 440.0f, 880.0f }) {
+      double least = 1e9, most = 0.0;
+      for (int phase = 1; phase <= 220; phase += 3) {   // one period of 220 Hz: every phase of the ring
+         ModalBank b, ref;
+         strikeOne(b, 220.0f, 10.0f);
+         strikeOne(ref, 220.0f, 10.0f);
+         ringOn(b, phase);
+         ringOn(ref, phase);
+         b.setFundamental(to);
+         const double ratio = ringOn(b, 4800) / ringOn(ref, 4800);
+         least = std::min(least, ratio);
+         most  = std::max(most, ratio);
+      }
+      CHECK(least > 0.98 && most < 1.02, "a jump from 220 to %.1f Hz keeps the level (%.3f to %.3f of it)",
+            to, least, most);
+   }
+}
+
+static void testRetuneVibrato() {
+   for (const float hz : { 4.0f, 7.0f, 12.0f, 27.5f, 55.0f, 110.0f, 200.0f })
+      for (int rate = 3; rate <= 8; ++rate) {
+         ModalBank b, ref;
+         strikeOne(b, hz, 60.0f);
+         strikeOne(ref, hz, 60.0f);
+         constexpr int kStep = 64;
+         float peak = 0.0f, want = 0.0f;
+         for (int n = 0; n < 480000; n += kStep) {      // 10 s, a tone either way
+            b.setFundamental(hz * (float)std::exp2(std::sin(2.0 * M_PI * rate * n / 48000.0) / 6.0));
+            const float p = ringOn(b, kStep), q = ringOn(ref, kStep);
+            if (n >= 432000) { peak = std::fmax(peak, p); want = std::fmax(want, q); }
+         }
+         CHECK(std::fabs(peak / want - 1.0f) < 0.03f, "%d Hz vibrato on %.1f Hz: %.3f of the level after 10 s",
+               rate, hz, peak / want);
+      }
+}
+
+// A mode dropped from the count is gone, not waiting to be read at another pitch.
+static void testDroppedModes() {
+   static const ModalMode     modes[] = { { 1.0f, 1.0f, 1.0f }, { 2.7f, 1.0f, 1.0f } };
+   static const ModalMaterial two     = { modes, 2, "two" };
+   ModalBank b, ref;
+   for (ModalBank* x : { &b, &ref }) {
+      x->setMaterial(two);
+      x->setSampleRate(48000.0);
+      x->setModeCount(2);
+      x->setFundamental(440.0f);
+      x->setSpread(0.0f);
+      float in[64] = { 1.0f }, L[64], R[64];
+      x->processBlock(in, L, R, 64);
+      x->setModeCount(1);
+      ringOn(*x, 64);
+   }
+   b.setModeCount(2);
+   b.setFundamental(55.0f);
+   ref.setFundamental(55.0f);
+   float L[512], R[512], refL[512], worst = 0.0f, peak = 0.0f;
+   b.processBlock(nullptr, L, R, 512);
+   ref.processBlock(nullptr, refL, R, 512);
+   for (int i = 0; i < 512; ++i) {
+      worst = std::fmax(worst, std::fabs(L[i] - refL[i]));
+      peak  = std::fmax(peak, std::fabs(refL[i]));
+   }
+   CHECK(worst < 1e-5f && peak > 0.1f, "a dropped mode stays silent when the count goes up again (off by %g, peak %g)", worst, peak);
 }
 
 // --- FinalModule ----------------------------------------------------------------------------------
@@ -272,11 +369,45 @@ static void testRoomModes() {
       }
 }
 
+// The same through the instrument: a held note moved two octaves down, or up, by the Pitch knob.
+static void testRetuneInstrument() {
+   auto peakAfter = [](float pitch) {
+      auto vm = makeVoices(48000.0);
+      setBank(*vm, ModalBankParamItemMaterial, float(ModalBankMaterialGen0));
+      // The object alone, through the room's direct path.
+      for (const RoomParamItem item : { RoomParamItemEarly, RoomParamItemLate, RoomParamItemMicWidth })
+         vm->setParameter(MODULE_PARAM_ADDRESS(ModuleParamKindRoom, ModuleInstance1, item), 0.0f);
+      setBank(*vm, ModalBankParamItemModeCount, 1.0f);
+      setBank(*vm, ModalBankParamItemDecayT60, 20.0f);
+      vm->handleMIDIMessage(pm::makeNoteOn(69, 0x4000));   // soft, clear of the output limiter
+      float L[256], R[256], peak = 0.0f;
+      for (int k = 0; k < 300; ++k) {
+         if (k == 150) setBank(*vm, ModalBankParamItemPitch, pitch);
+         std::fill_n(L, 256, 0.0f);
+         std::fill_n(R, 256, 0.0f);
+         vm->process(256, L, R);
+         if (k >= 170)
+            for (const float v : L) peak = std::fmax(peak, std::fabs(v));
+      }
+      return peak;
+   };
+   const float still = peakAfter(0.0f);
+   CHECK(still > 1e-3f, "the held note sounds (%g)", still);
+   for (const float pitch : { -2.0f, -1.0f, 1.0f, 2.0f }) {
+      const float ratio = peakAfter(pitch) / still;
+      CHECK(std::fabs(ratio - 1.0f) < 0.05f, "Pitch moved %+.0f octaves on a held note: %.3f of the level", pitch, ratio);
+   }
+}
+
 int main() {
    testPoles();
    testBankRecovers();
+   testRetuneJump();
+   testRetuneVibrato();
+   testDroppedModes();
    testFinal();
    testLongRing();
+   testRetuneInstrument();
    testWalls();
    testRoomModes();
 

@@ -435,9 +435,8 @@ ROOM_HOT void Room::retunePitch() {
             along = R.x / W;
         }
         ModalBank& bank = mWallBank[k];
-        // A ringing bank retuned far down would read its state as a huge
-        // amplitude (see the modes above); ModalBank has no carry-over, so a
-        // wall whose pitch changes starts clean.
+        // A wall whose pitch changes starts clean. (ModalBank could carry its
+        // ring over to the new pitch; the walls don't use that.)
         const float wallHz = (float)(f0 * w.ringRatio);
         if (std::fabs(bank.fundamental() - wallHz) > 1e-3f * wallHz) bank.reset();
         // The object's material list: the static tables, then the generators (as ModalBankModule).

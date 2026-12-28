@@ -68,7 +68,13 @@ into NaN there one sample later, and a NaN never leaves. The module has
 no reset procedure. One bad voice therefore silences or corrupts the whole instrument until the host
 deactivates and reactivates the plugin, which rebuilds the voices. Measured: after the fault, `VoiceManager::reset()` and a new note at ordinary settings still gave NaN.
 
-## Pitch moves on a ringing mode
+## Pitch moves on a ringing mode (fixed)
+
+**Fixed 2026-12-28.** When a mode's coefficients change, `ModalBank` rebuilds its stored samples so that the ring
+keeps its amplitude and phase (`retuneState()`, as in StruckKit). Pitch moves, stretch and material changes no longer
+add or remove level. A mode dropped by the Modes knob is now cleared; before, it froze and came back when the knob
+went up again. `test/pm_stability_test.cpp` checks jumps of one to three octaves down and up to two up, vibrato of 3 to
+8 Hz on 4 to 200 Hz for 10 s, and the Pitch knob on a held note. What follows describes 0.9.5.
 
 A mode's two stored samples mean a different amplitude at a different frequency (roughly 1/sin w), so moving a
 ringing mode down makes it louder. Measured: a jump from 220 to 55 Hz doubled the peak (0.71 to 1.49). Vibrato
@@ -92,7 +98,7 @@ bend and glide, so ordinary playing gives a level change rather than a runaway.
 | Part | Verdict | Why |
 |---|---|---|
 | Modal bank modes | Stable since 2026-12-27 | `double` coefficients and state; see above |
-| Modal bank under pitch moves | Level jumps | State isn't rescaled on a retune |
+| Modal bank under pitch moves | Stable since 2026-12-28 | Amplitude and phase are carried over a retune; see above |
 | Final DC blocker and limiter | Stable; clears NaN since 2026-12-27 | See above |
 | Slew limiters | Stable | Bounded steps toward the target. They recover after a NaN input |
 | Ringing walls | Stable since 2026-12-27 | Modal banks at the note times the wall ratio; see above |
