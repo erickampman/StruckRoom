@@ -11,6 +11,7 @@
 
 const void InitFinalModule(uint32_t count, Module* module);
 const void DeinitFinalModule(Module* module);
+const void ResetFinalModule(Module* module);
 const void SampleRateFinalModule(Module* module, double newSampleRate);
 
 const KPBuffPair* ProcessFinalModule(uint64_t processCallID, uint32_t count, Module* module);

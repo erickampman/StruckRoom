@@ -36,6 +36,8 @@ struct FinalState {
         dcR = coeff(sr, fc);
     }
 
+    inline void clearFilter() { x1L = y1L = x1R = y1R = 0.f; }
+
     inline float smoothLevel(float target) {
         levelZ += aLevel * (target - levelZ);
         return levelZ;
@@ -64,6 +66,11 @@ const void SampleRateFinalModule(Module* module, double newSampleRate)
     auto* st = static_cast<FinalState*>(module->state);
     if (!st) return;
     st->setSampleRate(newSampleRate);
+}
+
+const void ResetFinalModule(Module* module)
+{
+    if (auto* st = static_cast<FinalState*>(module->state)) st->clearFilter();
 }
 
 const KPBuffPair* ProcessFinalModule(uint64_t processCallID, uint32_t count, Module* module) {
@@ -109,6 +116,14 @@ const KPBuffPair* ProcessFinalModule(uint64_t processCallID, uint32_t count, Mod
             st->x1L = L; st->y1L = yL;
             st->x1R = R; st->y1R = yR;
             L = yL; R = yR;
+        }
+
+        // A NaN or infinity becomes silence and leaves the DC blocker empty. Kept there, it would
+        // mute the whole instrument until the host reactivated the plugin. Checked after the
+        // blocker, so an overflow inside it counts too.
+        if (!std::isfinite(L) || !std::isfinite(R)) {
+            st->clearFilter();
+            L = R = 0.0f;
         }
 
         // 2) Level

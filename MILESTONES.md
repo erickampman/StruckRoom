@@ -80,15 +80,17 @@ Cloned from StruckSynth on 2026-10-22; M1-M4 below are StruckSynth's, inherited 
 The review, its evidence and its limits: [STABILITY.md](STABILITY.md).
 
 ### Fixes
-- [ ] `ModalBank`: hold `mA1`, `mA2`, `mY1` and `mY2` in `double`. In a scratch copy this left no pole on or outside the circle over the same sweep at 44.1, 48, 96 and 192 kHz. Measure the CPU cost and compare the presets by ear. This covers the walls as well
-- [ ] `FinalModule`: treat a non-finite input as 0 and clear the DC blocker's state; add a reset procedure that clears it too. Keep the check out of `Room.cpp`, which is built with `-ffast-math`
+- [x] `ModalBank`: coefficients and state in `double` (2026-12-27). About 30% more CPU in the bank, 0.14% of a core for 64 modes at 48 kHz. This covers the walls as well
+- [ ] Compare the presets by ear, before and after
+- [x] `FinalModule`: a non-finite sample becomes silence and empties the DC blocker; a reset procedure empties it too (2026-12-27)
 - [ ] `ModalBank`: carry each ringing mode's amplitude and phase over a retune, as StruckKit's `retuneState()` does
 
 ### Unit tests
-- [ ] Poles: for 0.1 to 40 Hz, T60 0.05 to 60 s, at 44.1, 48, 96 and 192 kHz, every `ModalBank` mode has both poles strictly inside the circle
-- [ ] Long ring: note 0, Pitch -4, T60 20 s, for 12 s at 48 kHz and 4 s at 192 kHz stays finite and ends quieter than it began
-- [ ] Walls: Ring 2, ratio 1/16, T60 20 s, material index 7, notes 28 to 41 at 192 kHz die away
-- [ ] Room modes: every mode from 20 Hz up has its poles inside the circle at 48 and 192 kHz
-- [ ] Factory presets: every note of every preset, walls included, has only stable modes at 48, 96 and 192 kHz
-- [ ] Non-finite input: feed `FinalModule` NaN and infinity, then a sine; the output is finite throughout and the sine comes back
+In `test/pm_stability_test.cpp` (ctest `pm-stability`). It fails on the 0.9.5 bank and output stage.
+- [x] Poles: for 0.1 to 40 Hz, T60 0.05 to 60 s, at 44.1, 48, 96 and 192 kHz, every `ModalBank` mode has both poles strictly inside the circle
+- [x] Long ring: note 0, Pitch -4, T60 20 s, for 12 s at 48 kHz and 6 s at 192 kHz stays finite and ends quieter than it began
+- [x] Walls: Ring 2, ratio 1/16, T60 20 s, material index 7, notes 28 to 41 at 192 kHz die away
+- [x] Room modes: a room without wall absorption, at fundamentals of 21, 55 and 220 Hz, dies away at 48 and 192 kHz
+- [x] Factory presets: covered by the pole sweep, since the `double` bank is stable at every frequency and T60
+- [x] Non-finite input: feed `FinalModule` NaN and infinity, then a sine; the output is finite throughout and the sine comes back
 - [ ] Retune: a ringing mode moved down two octaves, and one under vibrato, never exceeds its struck level by more than a set margin

@@ -87,7 +87,7 @@ const std::vector<ModuleInitSpec>& getModuleInitSpecs() {
       {level1Address, &levelConstantsGroup, nullptr, nullptr, ProcessLevelModule, nullptr,
        nullptr, nullptr, nullptr},
       {finalAddress, &finalConstantsGroup, InitFinalModule, DeinitFinalModule, ProcessFinalModule,
-       MIDIFinalModule, nullptr, nullptr, SampleRateFinalModule},
+       MIDIFinalModule, nullptr, ResetFinalModule, SampleRateFinalModule},
 
       // --- StruckRoom modules (present but unconnected until buildDefaultPatch wires them) ---
       // Strike: the exciter. Uses the MIDI slot (note-on → burst); Reset clears any active burst.
