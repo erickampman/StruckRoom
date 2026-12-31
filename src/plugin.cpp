@@ -478,7 +478,7 @@ bool plug_activate(const clap_plugin_t* plugin, double sampleRate, uint32_t, uin
     p->sampleRate = sampleRate > 0.0 ? sampleRate : DEFAULT_SAMPLE_RATE;
     p->voiceManager = std::make_unique<VoiceManager>(p->sampleRate, MODULE_BUFF_SIZE);
 
-    // VoiceManager's own params are not zero-initialised — set the ones we never expose. Voice count
+    // VoiceManager's own params start at zero; set the ones we never expose to what we mean. Voice count
     // and legato are driven by the Voices parameter (applyVoiceMode), pushed below.
     setVoiceManager(p, midiParam(MIDIParamItemChannelFilterValue), 0.0f);
     setVoiceManager(p, midiParam(MIDIParamItemGroupFilterValue),   0.0f);

@@ -107,7 +107,7 @@ private:
 
     PitchConverter pitchConverter;
 
-    float params[MODULE_MAX_PARAMS];    // MIDI and global?
+    float params[MODULE_MAX_PARAMS] = {};    // MIDI and global? Zeroed: a param nobody sets reads 0, not garbage
 
     static bool loggingEnabled;
 
