@@ -15,7 +15,7 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
   softest, the other way up from before. The default is 0.70, the same sound as the old 0.30.
   Factory presets, saved patches and host projects from before load sounding as they did; host
   automation of Hardness recorded before this plays inverted.
-- The output is 8.2 dB louder, so the synths play at about the same level: about -18 dBFS RMS for
+- The output is 8.2 dB louder, so the synths play at about the same level: about −18 dBFS RMS for
   the default patch's middle C at velocity 100. Presets and saved projects come out 8.2 dB louder
   too.
 

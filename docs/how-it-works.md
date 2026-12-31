@@ -76,6 +76,12 @@ note-off.
 - **Voices**: Poly 4 (default), Poly 10, Poly 20, Poly 32, or Mono (legato, with glide).
 - **Presets**: factory presets in `Presets/*.json`, baked into the plugin at build time.
 
+**Output.** The voices are summed, then a fixed output trim of +8.2 dB (`kOutputTrim` in
+`src/plugin.cpp`), after Master, brings StruckRoom to the level the synths share: about −18 dBFS RMS
+over the loudest 400 ms of the default patch's middle C at velocity 100. The trim comes before the
+soft knee (`softKnee`: linear below 0.7, then a tanh curve toward 1), which rounds off a chord's
+lined-up strikes under 0 dBFS.
+
 MIDI notes are sample-accurate: `process()` splits rendering at each event's frame offset.
 Parameter changes are applied per host block, and the note port advertises (and prefers) the MIDI
 2.0 dialect, so a 7.9-pitch NoteOn reaches the resonator unchanged.
