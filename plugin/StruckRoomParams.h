@@ -19,7 +19,7 @@ enum ParamIndex {
    kParamSpread,        // the listener's stereo width → Room Mic Width (the M/S side level)
    // --- Strike (exciter) ---
    kParamStrikeType,        // 0 = Mallet, 1 = Noise burst
-   kParamHardness,          // 0 = hard/bright 1-sample impulse .. 1 = soft/dark
+   kParamHardness,          // 0 = soft/dark .. 1 = hard/bright 1-sample impulse (the engine's is the other way up)
    kParamVelToLevel,        // velocity → loudness
    kParamVelToHardness,     // velocity → brighter/shorter contact
    kParamContactMode,       // 0 = Note-Relative, 1 = Wall-Clock
@@ -105,7 +105,7 @@ static constexpr ParamSpec kParams[kParamCount] = {
    {"Width",      "spread",   "",    0.0f,   1.0f,   1.0f,  false, false},
    // Strike
    {"Strike",     "strkType", "",    0.0f,   1.0f,   0.0f,  false, true },
-   {"Hardness",   "hardness", "",    0.0f,   1.0f,   0.3f,  false, false},
+   {"Hardness",   "hardness", "",    0.0f,   1.0f,   0.7f,  false, false},
    {"Vel>Level",  "velLevel", "",    0.0f,   1.0f,   1.0f,  false, false},
    {"Vel>Hard",   "velHard",  "",    0.0f,   1.0f,   0.5f,  false, false},
    {"Contact",    "contact",  "",    0.0f,   1.0f,   0.0f,  false, true },

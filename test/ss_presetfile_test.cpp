@@ -93,6 +93,26 @@ int main(int argc, char** argv) {
             "arrays, bools and null are skipped, not refused");
    }
 
+   // Schema 1 stored Hardness the other way up (0 = hardest); schema 2 turns up for harder.
+   std::printf("Hardness across schemas\n");
+   {
+      auto hardness = [](const PresetFileData& d) {
+         for (const auto& kv : d.values) if (kv.first == "Strike.hardness") return kv.second;
+         return -1.0f;
+      };
+      const std::string body = "\"state\": {\"parameterState\": {\"Strike\": {\"hardness\": \"0.300000\"}}}}";
+      PresetFileData d;
+      check(parsePresetJson("{\"schema\": \"struckroom.preset\", \"schemaVersion\": 1, " + body, d)
+            && std::fabs(hardness(d) - 0.7f) < 1e-6f, "schema 1: 0.30 loads as 0.70");
+      check(parsePresetJson("{\"schema\": \"struckroom.preset\", " + body, d)
+            && std::fabs(hardness(d) - 0.7f) < 1e-6f, "no schemaVersion counts as 1");
+      check(parsePresetJson("{\"schema\": \"struckroom.preset\", \"schemaVersion\": 2, " + body, d)
+            && std::fabs(hardness(d) - 0.3f) < 1e-6f, "schema 2: 0.30 stays 0.30");
+      float defaults[kParamCount];
+      for (int i = 0; i < kParamCount; ++i) defaults[i] = kParams[i].def;
+      check(buildPresetJson(defaults).find("\"schemaVersion\": 2,") != std::string::npos, "Save writes schema 2");
+   }
+
    std::printf(g_fails == 0 ? "ALL PASS\n" : "%d FAILED\n", g_fails);
    return g_fails == 0 ? 0 : 1;
 }

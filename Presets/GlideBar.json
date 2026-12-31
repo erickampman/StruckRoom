@@ -3,7 +3,7 @@
   "plugin": { "format": "clap", "id": "com.unlikelyware.struckroom" },
   "meta": { "author": "unlikelyware", "name": "Glide Bar" },
   "schema": "struckroom.preset",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "state": {
     "parameterState": {
       "Global": {

@@ -304,7 +304,7 @@ void installTestPatch(const clap_plugin_t* plugin) {
     add(kParamLevel, 1.0);
     add(kParamSpread, 0.0);             // mono: one unambiguous fundamental
     add(kParamStrikeType, 0.0);         // mallet
-    add(kParamHardness, 0.0);           // bright impulse: excites the fundamental strongly
+    add(kParamHardness, 1.0);           // bright impulse: excites the fundamental strongly
     add(kParamVelToLevel, 1.0);
     add(kParamVelToHardness, 0.0);
     add(kParamContactMode, 0.0);
@@ -591,6 +591,31 @@ int main(int argc, char** argv) {
             check(state->load(inst.plugin, &legacyIn), "legacy DPF state blob loads");
             check(std::fabs(readParam(inst.plugin, kParamDecayT60) - 3.0) < 1e-6,
                   "legacy DPF state blob restores the value");
+
+            // Hardness used to be stored the other way up (0 = hardest): a version-1 state and DPF's
+            // blob are flipped as they load, and one without Hardness leaves it where it was.
+            auto loadText = [&](const std::string& text) {
+                StateSource src;
+                src.bytes = text;
+                clap_istream_t s{};
+                s.ctx = &src;
+                s.read = StateSource::read;
+                return state->load(inst.plugin, &s);
+            };
+            check(loadText("StruckRoom 1\nhardness 0.3\n")
+                  && std::fabs(readParam(inst.plugin, kParamHardness) - 0.7) < 1e-6,
+                  "version-1 state: Hardness 0.3 loads as 0.7");
+            check(loadText("StruckRoom 2\nhardness 0.3\n")
+                  && std::fabs(readParam(inst.plugin, kParamHardness) - 0.3) < 1e-6,
+                  "version-2 state: Hardness 0.3 stays 0.3");
+            std::string dpfHard = "__dpf_parameters_begin__";
+            dpfHard.push_back('\0'); dpfHard += "hardness"; dpfHard.push_back('\0'); dpfHard += "0.2";
+            dpfHard.push_back('\0'); dpfHard += "__dpf_parameters_end__"; dpfHard.push_back('\0');
+            check(loadText(dpfHard) && std::fabs(readParam(inst.plugin, kParamHardness) - 0.8) < 1e-6,
+                  "DPF state: Hardness 0.2 loads as 0.8");
+            check(loadText("StruckRoom 1\ndecay 2\n")
+                  && std::fabs(readParam(inst.plugin, kParamHardness) - 0.8) < 1e-6,
+                  "version-1 state without Hardness leaves it alone");
 
             // Data that is neither format must be rejected, not silently defaulted.
             StateSource junk;

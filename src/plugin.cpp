@@ -303,6 +303,8 @@ void applyParam(Plugin* plugin, uint32_t index, float value) {
         setEngine(plugin, MODULE_PARAM_ADDRESS(ModuleParamKindModalBank, ModuleInstance1, ModalBankParamItemDecayTrack), value);
         return;
     }
+    // Hardness turns up for a harder mallet; the Strike module's runs 0 = hardest .. 1 = softest.
+    if (index == uint32_t(kParamHardness)) value = 1.0f - value;
     const AUParameterAddress a = vmAddress(index);
     if (a != 0) setEngine(plugin, a, value);
 }
@@ -542,6 +544,15 @@ void softKnee(float* buffer, uint32_t frames) {
     }
 }
 
+// Output trim, +8.2 dB: brings the synths to about the same loudness, -18 dBFS RMS over the
+// loudest 400 ms of the default patch's middle C at velocity 100 (it measured -26.2).
+// After Master, so presets and saved projects move with it.
+static constexpr float kOutputTrim = 2.5704f;
+
+static void applyOutputTrim(float* left, float* right, uint32_t frames) {
+    for (uint32_t i = 0; i < frames; ++i) { left[i] *= kOutputTrim; right[i] *= kOutputTrim; }
+}
+
 clap_process_status plug_process(const clap_plugin_t* plugin, const clap_process_t* process) {
     Plugin* p = self(plugin);
 
@@ -594,6 +605,7 @@ clap_process_status plug_process(const clap_plugin_t* plugin, const clap_process
         if (end - offset > MODULE_BUFF_SIZE) end = offset + MODULE_BUFF_SIZE;
 
         p->voiceManager->process(end - offset, left + offset, right + offset);
+        applyOutputTrim(left + offset, right + offset, end - offset);   // before the knee, which catches its peaks
         softKnee(left + offset, end - offset);
         softKnee(right + offset, end - offset);
         reportEndedNotes(p, process->out_events, end - 1);
@@ -748,11 +760,12 @@ const clap_plugin_params_t kParamsExt = {
 // state extension
 // ---------------------------------------------------------------------------------------------
 // A tiny line-based text format rather than JSON, so the DSP side has no parser dependency:
-//     StruckRoom 1
+//     StruckRoom 2
 //     <symbol> <value>
 //     ...
 // Parameters are keyed by symbol, so adding/reordering parameters can never misinterpret an old
-// state file; unknown symbols are ignored.
+// state file; unknown symbols are ignored. Version 1 (and DPF's blob) stored Hardness the other way
+// up, 0 = hardest; loading one flips it, so an old session sounds as it did.
 
 bool streamWrite(const clap_ostream_t* stream, const void* data, uint64_t size) {
     const auto* bytes = static_cast<const uint8_t*>(data);
@@ -767,7 +780,7 @@ bool streamWrite(const clap_ostream_t* stream, const void* data, uint64_t size) 
 bool state_save(const clap_plugin_t* plugin, const clap_ostream_t* stream) {
     Plugin* p = self(plugin);
     p->scratch.clear();
-    p->scratch += "StruckRoom 1\n";
+    p->scratch += "StruckRoom 2\n";
     char line[128];
     for (uint32_t i = 0; i < uint32_t(kParamCount); ++i) {
         std::snprintf(line, sizeof(line), "%s %.9g\n", kParams[i].symbol,
@@ -775,6 +788,12 @@ bool state_save(const clap_plugin_t* plugin, const clap_ostream_t* stream) {
         p->scratch += line;
     }
     return streamWrite(stream, p->scratch.data(), p->scratch.size());
+}
+
+// A value from a state saved before Hardness turned up for harder: that one was the engine's,
+// 0 = hardest. Flipped as it's read, so a state without Hardness leaves the current value alone.
+double fromOldState(int index, double value) {
+    return index == int(kParamHardness) ? 1.0 - value : value;
 }
 
 // Host sessions saved while StruckRoom was built with dpf_add_plugin carry DPF's auto-generated
@@ -803,7 +822,7 @@ bool stateLoadDpfParameters(Plugin* p, const std::string& text) {
 
         const int index = paramIndexForSymbol(key.c_str());
         if (index >= 0) {
-            storeParam(p, uint32_t(index), std::strtod(value.c_str(), nullptr));
+            storeParam(p, uint32_t(index), fromOldState(index, std::strtod(value.c_str(), nullptr)));
             any = true;
         }
     }
@@ -837,6 +856,7 @@ bool state_load(const clap_plugin_t* plugin, const clap_istream_t* stream) {
     // rewire the voice graph under a running process(). If the plugin is active,
     // applyPendingParams() picks them up at the top of the next block; if not, activate() applies
     // everything.
+    const bool oldFormat = header == "StruckRoom 1";
     size_t pos = firstBreak == std::string::npos ? text.size() : firstBreak + 1;
     while (pos < text.size()) {
         size_t lineEnd = text.find('\n', pos);
@@ -848,7 +868,8 @@ bool state_load(const clap_plugin_t* plugin, const clap_istream_t* stream) {
         if (space == std::string::npos) continue;
         const int index = paramIndexForSymbol(line.substr(0, space).c_str());
         if (index < 0) continue;                       // unknown symbol: ignore, stay compatible
-        storeParam(p, uint32_t(index), std::strtod(line.c_str() + space + 1, nullptr));
+        const double value = std::strtod(line.c_str() + space + 1, nullptr);
+        storeParam(p, uint32_t(index), oldFormat ? fromOldState(index, value) : value);
     }
 
     notifyHostValuesChanged(p);

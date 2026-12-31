@@ -363,7 +363,7 @@ spectrum at the top left redraw.</li>
 <strong>Decay</strong>, and how quickly its upper modes die away with
 <strong>Damp</strong>.</li>
 <li><strong>Change the mallet</strong> with <strong>Hardness</strong> in
-the Strike panel: lower is harder and brighter.</li>
+the Strike panel: higher is harder and brighter.</li>
 <li><strong>Change the room</strong> on the <strong>Room</strong> tab:
 drag the object and the listener around the map, and balance the
 object's own sound against the room's with <strong>Direct</strong>,
@@ -486,28 +486,29 @@ controls.</p>
 a smooth bump, like a mallet's contact; <strong>Noise</strong> is a
 burst of white noise of the same length, for a scraped or brushed
 attack. Default Mallet.</li>
-<li><strong>Hardness</strong> (0–1, default 0.30): how long the contact
-lasts. <strong>0</strong> is a single-sample impulse, the hardest and
-brightest strike, which sets every mode ringing equally. Higher values
-lengthen the contact, which rolls off the upper modes, as a softer
-mallet does. Hardness changes the tone, not the level: the burst is
-scaled so a softer hit isn't louder.</li>
+<li><strong>Hardness</strong> (0–1, default 0.70): how hard the mallet
+is, which sets how long the contact lasts. <strong>1</strong> is a
+single-sample impulse, the hardest and brightest strike, which sets
+every mode ringing equally. Lower values lengthen the contact, which
+rolls off the upper modes, as a softer mallet does. Hardness changes the
+tone, not the level: the burst is scaled so a softer hit isn't
+louder.</li>
 <li><strong>Vel&gt;Level</strong> (0–1, default 1.00): how much velocity
 sets loudness. At <strong>1</strong> loudness follows velocity fully; at
 <strong>0</strong> every note strikes at full level.</li>
 <li><strong>Vel&gt;Hard</strong> (0–1, default 0.50): how much velocity
-hardens the strike. A harder hit shortens the contact, by up to Hardness
-× Vel&gt;Hard at full velocity, so harder playing is brighter as well as
-louder.</li>
+hardens the strike. A harder hit raises Hardness: at full velocity it
+goes Vel&gt;Hard of the way to 1 (at 0.50, halfway), so harder playing
+is brighter as well as louder.</li>
 <li><strong>Contact</strong> (Note-Rel / Wall-Clk): how the contact
 length is measured.
 <ul>
 <li><strong>Note-Rel</strong> (default): in periods of the played note.
-At Hardness 1 the contact spans 1.6 periods, so the strike sits at the
+At Hardness 0 the contact spans 1.6 periods, so the strike sits at the
 same place relative to the fundamental on every key, and level and tone
 stay even across the keyboard. (Capped at 100 ms, which matters only
 below about 25 Hz.)</li>
-<li><strong>Wall-Clk</strong>: in fixed time, up to 20 ms at Hardness 1,
+<li><strong>Wall-Clk</strong>: in fixed time, up to 20 ms at Hardness 0,
 like a real mallet: low notes come out fuller and high notes brighter
 and more percussive.</li>
 </ul></li>

@@ -62,7 +62,7 @@ inline std::string buildPresetJson(const float* values, const std::string& name 
    j += "  \"meta\": { \"author\": \"\", \"createdAt\": \"" + std::string(iso)
         + "\", \"name\": \"" + jsonEscape(name) + "\" },\n";
    j += "  \"schema\": \"" + std::string(kPresetSchema) + "\",\n";
-   j += "  \"schemaVersion\": 1,\n";
+   j += "  \"schemaVersion\": 2,\n";
    j += "  \"state\": {\n";
    j += "    \"parameterState\": {\n";
 
@@ -110,6 +110,7 @@ inline bool writePresetFile(const std::string& path, const float* values, const 
 struct PresetFileData
 {
    std::string schema;
+   int         schemaVersion = 1;                      // 1 if absent
    std::string name;                                   // meta.name, "" if absent
    std::vector<std::pair<std::string, float>> values;  // "module.item" -> value
 };
@@ -165,6 +166,7 @@ private:
    void leaf(const std::string& text)
    {
       if (path.size() == 1 && path[0] == "schema") out.schema = text;
+      else if (path.size() == 1 && path[0] == "schemaVersion") out.schemaVersion = std::atoi(text.c_str());
       else if (path.size() == 2 && path[0] == "meta" && path[1] == "name") out.name = text;
       else if (path.size() == 4 && path[0] == "state" && path[1] == "parameterState")
       {
@@ -250,7 +252,13 @@ inline bool parsePresetJson(const std::string& text, PresetFileData& out)
 {
    out = PresetFileData();
    detail::PresetJsonReader reader(text, out);
-   return reader.parse() && out.schema == kPresetSchema;
+   if (!reader.parse() || out.schema != kPresetSchema) return false;
+   // Schema 1 stored Hardness the other way up (0 = hardest, as the Strike module has it); schema 2
+   // turns up for a harder mallet. Flip an old file's, so it loads sounding as it was saved.
+   if (out.schemaVersion < 2)
+      for (auto& kv : out.values)
+         if (kv.first == "Strike.hardness") kv.second = 1.0f - kv.second;
+   return true;
 }
 
 inline bool readPresetFile(const std::string& path, PresetFileData& out)

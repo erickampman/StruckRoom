@@ -3,7 +3,7 @@
   "plugin": { "format": "clap", "id": "com.unlikelyware.struckroom" },
   "meta": { "author": "unlikelyware", "name": "Fibonacci Cloud" },
   "schema": "struckroom.preset",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "state": {
     "parameterState": {
       "Global": {
@@ -14,7 +14,7 @@
       },
       "Strike": {
         "type": "1",
-        "hardness": "0.600000",
+        "hardness": "0.400000",
         "velToLevel": "1.000000",
         "velToHardness": "0.300000",
         "contactMode": "1"
