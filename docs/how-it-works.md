@@ -63,7 +63,8 @@ prototyped in, with notes on what its first experiments showed.
 **Polyphonic struck-resonator synth in a pitch-scaled room; the custom GUI covers the object.** The
 PM framework drives a `VoiceManager` (polyphony, note-stealing, mono/legato) rendering the voice
 **Strike → ModalBank → Room → Final**, with pitch tracking via **PitchConverter → Slew** (glide) into
-the bank's pitch input. There is no VCA envelope: the bank's own T60 decay is the amplitude
+the bank's pitch input. The room takes its pitch from PitchConverter itself, ahead of the glide: it
+is tuned once, at the strike, to the note played. There is no VCA envelope: the bank's own T60 decay is the amplitude
 envelope, and a voice frees itself once it rings down to silence, so the tail survives
 note-off.
 
@@ -77,8 +78,9 @@ note-off.
 - **Presets**: factory presets in `Presets/*.json`, baked into the plugin at build time.
 
 **Output.** The voices are summed, then a fixed output trim of +8.2 dB (`kOutputTrim` in
-`src/plugin.cpp`), after Master, brings StruckRoom to the level the synths share: about −18 dBFS RMS
-over the loudest 400 ms of the default patch's middle C at velocity 100. The trim comes before the
+`src/plugin.cpp`), after Master, brings StruckRoom to about the level the synths share. It was set
+with the old default patch, at −18 dBFS RMS over the loudest 400 ms of middle C at velocity 100; the
+default patch is louder now, on purpose: it's the first sound people hear. The trim comes before the
 soft knee (`softKnee`: linear below 0.7, then a tanh curve toward 1), which rounds off a chord's
 lined-up strikes under 0 dBFS.
 

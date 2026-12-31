@@ -1031,6 +1031,48 @@ void testGeneratedNoteOffsMatchChannel() {
    check(panic.activeCount() == 0, "panic releases notes on channels 8 and 10 (active=" + num(panic.activeCount()) + ")");
 }
 
+// The room is tuned to the note struck, whatever its voice played before and however slowly the pitch
+// glides there. The object is held at one pitch (its note tracking off), so only the room can differ.
+void testRoomPitch() {
+   std::printf("room pitch\n");
+   auto play = [](int before, uint8_t note, float glide) {
+      VoiceManager vm;
+      configure(vm);
+      vm.setParameter(slew1RiseAddress, glide);
+      vm.setParameter(slew1FallAddress, glide);
+      setBank(vm, ModalBankParamItemPitchModLevel, 0.0f);
+      setBank(vm, ModalBankParamItemDecayT60, 0.1f);
+      setVM(vm, MIDIParamItemVoiceCount, 1.0f);
+      vm.setParameter(MODULE_PARAM_ADDRESS(ModuleParamKindRoom, ModuleInstance1, RoomParamItemEarly), 1.0f);
+      if (before >= 0) {
+         vm.handleMIDIMessage(noteOn(uint8_t(before)));
+         render(vm, kBlock);
+         vm.handleMIDIMessage(noteOff(uint8_t(before)));
+         render(vm, uint32_t(kSampleRate) * 2);
+         check(vm.activeCount() == 0, "the note before has rung out");
+      }
+      vm.handleMIDIMessage(noteOn(note));
+      return render(vm, uint32_t(kSampleRate) / 4);
+   };
+   auto apart = [](const std::vector<float>& a, const std::vector<float>& b) {   // difference over level
+      double d = 0.0, e = 0.0;
+      for (size_t i = 0; i < a.size(); ++i) {
+         d += (double(a[i]) - b[i]) * (double(a[i]) - b[i]);
+         e += double(a[i]) * a[i];
+      }
+      return e > 0.0 ? std::sqrt(d / e) : 1.0;
+   };
+   for (float glide : {1e-8f, 0.5f}) {
+      const auto after60 = play(60, 60, 1e-8f);
+      for (int before : {-1, 36, 84}) {
+         const double d = apart(after60, play(before, 60, glide));
+         check(d < 0.001, "note 60 " + (before < 0 ? std::string("first of all") : "after " + num(uint32_t(before)))
+                             + ", glide " + num(glide) + ": the same room (apart " + num(d) + ")");
+      }
+   }
+   check(apart(play(-1, 60, 1e-8f), play(-1, 72, 1e-8f)) > 0.1, "note 72 gets another room than note 60");
+}
+
 } // namespace
 
 int main() {
@@ -1051,6 +1093,7 @@ int main() {
    testReleasedNotes();
    testExpression();
    testFirstBlock();
+   testRoomPitch();
    testGeneratedNoteOffsMatchChannel();
    if (g_fails == 0) std::printf("ALL PASS\n");
    else std::printf("%d FAILED\n", g_fails);

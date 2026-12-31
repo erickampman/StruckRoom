@@ -12,15 +12,27 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
   from the value that does nothing, which has a small mark.
 - Modes and Stretch turn in whole steps, and a click of the wheel is one step. Stretch has a tick at each.
 - **Hardness turns up for a harder mallet**: 1 is now the hardest, brightest strike and 0 the
-  softest, the other way up from before. The default is 0.70, the same sound as the old 0.30.
-  Factory presets, saved patches and host projects from before load sounding as they did; host
-  automation of Hardness recorded before this plays inverted.
+  softest, the other way up from before. Saved patches and host projects from before load sounding
+  as they did; host automation of Hardness recorded before this plays inverted.
+- **StruckRoom opens on a fuller sound.** Init, the default patch, is now a struck string, bright, with
+  a 6-second decay, in the same room. It was a metal bar that thinned to a single tone within half a
+  second. The defaults of Level, Hardness (0.92), Material, Decay, Damp, Strike Pos and Brightness
+  follow it. Projects and saved patches keep the values they were saved with.
+- **The factory presets play at about the same loudness**, set again on the corrected room (see
+  Fixed), and 15 of them have harder mallets: Bending Room, Celesta, Hand Drum, Kalimba Box, Marimba,
+  Metal Closet, Rattle Can, Steel Pan, Struck String, Temple Gong, Tine EP, Tubular Chime, Upright
+  Piano, Vibraphone and Wood Block. The short ones (Hand Drum, Wood Block, Rattle Can) still measure
+  lower. A firm note on some presets now reaches the output's soft knee.
 - The output is 8.2 dB louder, so the synths play at about the same level: about −18 dBFS RMS for
-  the default patch's middle C at velocity 100. Presets and saved projects come out 8.2 dB louder
+  the middle C of the Init it had then; the new Init is louder. Presets and saved projects come out 8.2 dB louder
   too.
 
 ### Fixed
 
+- **The room is tuned to the note you play.** It was tuned to about the pitch its voice had played
+  before, so the same note changed in tone and in loudness (by up to 13 dB in Temple Gong) with the
+  notes before it, and the first note after loading got a wrong room too. Patches with a strong room
+  sound different from before, and even across the keyboard: check the Level of your own.
 - A ringing note keeps its level when its pitch moves (a bend, a glide or the Pitch knob). It could
   get up to 4 times louder two octaves down.
 - A mode dropped by the Modes knob is cleared. It used to come back, frozen, when the count went up

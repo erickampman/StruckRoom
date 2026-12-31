@@ -9,28 +9,28 @@
       "Global": {
         "voiceMode": "1",
         "glide": "0.010000",
-        "level": "0.500000",
+        "level": "0.630000",
         "spread": "1.000000"
       },
       "Strike": {
         "type": "0",
-        "hardness": "0.700000",
+        "hardness": "0.920000",
         "velToLevel": "1.000000",
         "velToHardness": "0.500000",
         "contactMode": "0"
       },
       "ModalBank": {
         "pitch": "0.000000",
-        "material": "1",
+        "material": "0",
         "modeCount": "64",
         "stretch": "9",
-        "decayT60": "2.000000",
-        "dampTilt": "0.900000",
+        "decayT60": "6.000000",
+        "dampTilt": "0.400000",
         "dampBellAmount": "0.000000",
         "dampBellCentre": "2.000000",
         "dampBellWidth": "0.400000",
-        "strikePosition": "0.250000",
-        "brightness": "0.000000"
+        "strikePosition": "0.170000",
+        "brightness": "0.300000"
       },
       "Expression": {
         "pressToDecay": "0.000000",

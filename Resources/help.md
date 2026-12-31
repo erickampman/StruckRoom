@@ -38,7 +38,7 @@ Each note goes through four stages:
 ::: {.callout .callout-note .card}
 ## Getting Started {#getting-started}
 1. **Load StruckRoom** on an instrument track in your host (REAPER, Bitwig, StageHand, or any CLAP, VST3 or AU host). For microtonal playing, use the CLAP version if your host has it: see [Formats and microtonal tuning](#formats)..
-2. **Play.** The default patch (the same as the **Init** preset) is a free-free metal bar with a 2-second decay, in a room 3 × 2.2 wavelengths of the note.
+2. **Play.** The default patch (the same as the **Init** preset) is a struck string with a 6-second decay, in a room 3 × 2.2 wavelengths of the note.
 3. **Pick a preset** from the **Preset** menu at the top right: Glass Bell, Init, Marimba, Tine EP or Wood Block.
 4. **Change the object** with **Material** in the Object panel (on the **Object** tab), and watch the spectrum at the top left redraw.
 5. **Change how long it rings** with **Decay**, and how quickly its upper modes die away with **Damp**.
@@ -98,7 +98,7 @@ It's drawn for a nominal C3 (moved by **Pitch**), and redraws whenever **Materia
 ## Strike {#strike}
 The exciter: what hits the object, and how hard.
 - **Strike** (Mallet / Noise): **Mallet** is a smooth bump, like a mallet's contact; **Noise** is a burst of white noise of the same length, for a scraped or brushed attack. Default Mallet.
-- **Hardness** (0–1, default 0.70): how hard the mallet is, which sets how long the contact lasts. **1** is a single-sample impulse, the hardest and brightest strike, which sets every mode ringing equally. Lower values lengthen the contact, which rolls off the upper modes, as a softer mallet does. Hardness changes the tone, not the level: the burst is scaled so a softer hit isn't louder.
+- **Hardness** (0–1, default 0.92): how hard the mallet is, which sets how long the contact lasts. **1** is a single-sample impulse, the hardest and brightest strike, which sets every mode ringing equally. Lower values lengthen the contact, which rolls off the upper modes, as a softer mallet does. Hardness changes the tone, not the level: the burst is scaled so a softer hit isn't louder.
 - **Vel>Level** (0–1, default 1.00): how much velocity sets loudness. At **1** loudness follows velocity fully; at **0** every note strikes at full level.
 - **Vel>Hard** (0–1, default 0.50): how much velocity hardens the strike. A harder hit raises Hardness: at full velocity it goes Vel>Hard of the way to 1 (at 0.50, halfway), so harder playing is brighter as well as louder.
 - **Contact** (Note-Rel / Wall-Clk): how the contact length is measured.
@@ -110,7 +110,7 @@ The exciter: what hits the object, and how hard.
 ## Object {#object}
 What is struck: its modes and its pitch.
 - **Pitch** (−4 to +4 oct, default 0): transposes the instrument, in octaves. It's continuous, so 1/12 of an octave is a semitone.
-- **Material** (26 choices, default Bar): the set of mode frequencies. See below.
+- **Material** (26 choices, default String): the set of mode frequencies. See below.
 - **Modes** (1–64, default 64): how many modes sound, counting from the lowest. A material has only so many modes (see below), so a higher setting than that plays them all. Fewer modes is a simpler, purer tone. Modes that would land above the Nyquist frequency are muted.
 - **Stretch** (0–19, default 9): inharmonicity. It steps through a table of values: **9 is none**, higher steps push the upper modes sharp (as stiffness does in a real bar or piano string), lower steps pull them flat. The steps are −0.5, −0.2, −0.1, −0.05, −0.02, −0.01, −0.005, −0.002, −0.001, **0**, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, and each mode's frequency ratio is raised to the power 1 + that value. The knob shows the step number, not the value.
 :::
@@ -161,8 +161,8 @@ The other fourteen are **generated series**: mathematical sets of ratios that do
 ::: {.callout .callout-note .card}
 ## Decay {#decay}
 How long the object rings, and which modes die first.
-- **Decay** (20 ms to 60 s, default 2.00 s): the T60 of the lowest mode, the time it takes to fall by 60 dB. This is the length of the note.
-- **Damp** (0–3, default 0.90): how much faster the upper modes die than the lowest. Each mode's decay is Decay × ratio^−Damp, where ratio is its frequency over the fundamental's. At **0** every mode rings as long as the lowest, like metal; around **2** the upper modes die quickly, like wood.
+- **Decay** (20 ms to 60 s, default 6.00 s): the T60 of the lowest mode, the time it takes to fall by 60 dB. This is the length of the note.
+- **Damp** (0–3, default 0.40): how much faster the upper modes die than the lowest. Each mode's decay is Decay × ratio^−Damp, where ratio is its frequency over the fundamental's. At **0** every mode rings as long as the lowest, like metal; around **2** the upper modes die quickly, like wood.
 - **Bell Amt** (−4 to +4 oct, default 0): adds a bump to the decay curve, so a band of modes rings longer (positive) or shorter (negative) than Damp alone gives. It's in octaves of decay time: +2 rings 4× longer at the band's centre, −2 4× shorter. **0** turns the bump off.
 - **Bell Ctr** (0–7 oct, default 2.00): the centre of that band, in octaves above the fundamental.
 - **Bell Wid** (0.1–4 oct, default 0.40): the width of the band, in octaves.
@@ -174,7 +174,7 @@ The Bell knobs do nothing while Bell Amt is 0. The spectrum shows their effect a
 ## Global {#global}
 - **Voices** (Mono / Poly 4 / Poly 10 / Poly 20 / Poly 32, default Poly 4): how many notes can sound at once. Every voice has a room of its own, so voices cost a lot of CPU. See [Voices and MIDI](#voices-midi).
 - **Glide** (0.1 ms to 2 s, default 10 ms): the time to slide from one note's pitch to the next. **Only in Mono**; in the Poly modes each note starts on its own pitch.
-- **Level** (0–2, default 0.50): the output level, as a gain.
+- **Level** (0–2, default 0.63): the output level, as a gain.
 - **Width** (0–1, default 1.00): the listener's stereo width, the level of the side signal in its Mid/Side pair. **0** is mono; at **1**, sound arriving from the left wall lands on the left. A centred source keeps its level at any width.
 - **MPE** (Off / On, default Off): treats the input as an MPE controller (a lower zone). See [Voices and MIDI](#voices-midi). Presets don't change it: it describes your controller, not the sound.
 :::
@@ -182,8 +182,8 @@ The Bell knobs do nothing while Bell Amt is 0. The spectrum shows their effect a
 ::: {.callout .callout-note .card}
 ## Timbre {#timbre}
 How the strike sets each mode ringing. Both are read **at the strike**, so turning them while a note rings changes nothing until the next note.
-- **Strike Pos** (0–1, default 0.25): where on the object it's struck. Striking at a mode's node leaves that mode silent; **0.5** cancels every even mode, as plucking a string in the middle does, for a hollow tone. Near **0** (the edge) the low modes are weak and the sound is thin.
-- **Brightness** (−1 to +1, default 0): tilts the modes' levels. Positive favours the upper modes, negative the lower. The overall level stays the same, so Brightness is a tone control, not a volume control.
+- **Strike Pos** (0–1, default 0.17): where on the object it's struck. Striking at a mode's node leaves that mode silent; **0.5** cancels every even mode, as plucking a string in the middle does, for a hollow tone. Near **0** (the edge) the low modes are weak and the sound is thin.
+- **Brightness** (−1 to +1, default 0.30): tilts the modes' levels. Positive favours the upper modes, negative the lower. The overall level stays the same, so Brightness is a tone control, not a volume control.
 :::
 
 ::: {.callout .callout-note .card}
@@ -370,7 +370,7 @@ The **Preset** menu at the top right holds the factory presets, in alphabetical 
 | Preset | Material | Decay | Character |
 |---|---|---|---|
 | Glass Bell | Bell, 48 modes | 8 s | Hard strike, very little damping: long and bright |
-| Init | Bar, 64 modes | 2 s | The default patch |
+| Init | String, all 16 modes | 6 s | The default patch: bright and long |
 | Marimba | Tuned Bar, 24 modes | 0.7 s | Heavy damping, a little dark |
 | Tine EP | Tine, 32 modes | 3 s | A bell bump (+1 oct at 3 oct up) for an electric-piano shimmer |
 | Wood Block | Closed Tube, 12 modes, an octave up | 0.12 s | Very hard strike, heavy damping: a short knock |

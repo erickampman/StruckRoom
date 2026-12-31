@@ -352,7 +352,7 @@ your control of it.</p>
 microtonal playing, use the CLAP version if your host has it: see <a
 href="#formats">Formats and microtonal tuning</a>..</li>
 <li><strong>Play.</strong> The default patch (the same as the
-<strong>Init</strong> preset) is a free-free metal bar with a 2-second
+<strong>Init</strong> preset) is a struck string with a 6-second
 decay, in a room 3 × 2.2 wavelengths of the note.</li>
 <li><strong>Pick a preset</strong> from the <strong>Preset</strong> menu
 at the top right: Glass Bell, Init, Marimba, Tine EP or Wood Block.</li>
@@ -486,7 +486,7 @@ controls.</p>
 a smooth bump, like a mallet's contact; <strong>Noise</strong> is a
 burst of white noise of the same length, for a scraped or brushed
 attack. Default Mallet.</li>
-<li><strong>Hardness</strong> (0–1, default 0.70): how hard the mallet
+<li><strong>Hardness</strong> (0–1, default 0.92): how hard the mallet
 is, which sets how long the contact lasts. <strong>1</strong> is a
 single-sample impulse, the hardest and brightest strike, which sets
 every mode ringing equally. Lower values lengthen the contact, which
@@ -521,7 +521,7 @@ and more percussive.</li>
 <li><strong>Pitch</strong> (−4 to +4 oct, default 0): transposes the
 instrument, in octaves. It's continuous, so 1/12 of an octave is a
 semitone.</li>
-<li><strong>Material</strong> (26 choices, default Bar): the set of mode
+<li><strong>Material</strong> (26 choices, default String): the set of mode
 frequencies. See below.</li>
 <li><strong>Modes</strong> (1–64, default 64): how many modes sound,
 counting from the lowest. A material has only so many modes (see below),
@@ -698,10 +698,10 @@ beating</td>
 <h2>Decay</h2>
 <p>How long the object rings, and which modes die first.</p>
 <ul>
-<li><strong>Decay</strong> (20 ms to 60 s, default 2.00 s): the T60 of
+<li><strong>Decay</strong> (20 ms to 60 s, default 6.00 s): the T60 of
 the lowest mode, the time it takes to fall by 60 dB. This is the length
 of the note.</li>
-<li><strong>Damp</strong> (0–3, default 0.90): how much faster the upper
+<li><strong>Damp</strong> (0–3, default 0.40): how much faster the upper
 modes die than the lowest. Each mode's decay is Decay × ratio^−Damp,
 where ratio is its frequency over the fundamental's. At
 <strong>0</strong> every mode rings as long as the lowest, like metal;
@@ -729,7 +729,7 @@ href="#voices-midi">Voices and MIDI</a>.</li>
 <li><strong>Glide</strong> (0.1 ms to 2 s, default 10 ms): the time to
 slide from one note's pitch to the next. <strong>Only in Mono</strong>;
 in the Poly modes each note starts on its own pitch.</li>
-<li><strong>Level</strong> (0–2, default 0.50): the output level, as a
+<li><strong>Level</strong> (0–2, default 0.63): the output level, as a
 gain.</li>
 <li><strong>Width</strong> (0–1, default 1.00): the listener's stereo
 width, the level of the side signal in its Mid/Side pair.
@@ -748,12 +748,12 @@ sound.</li>
 strike</strong>, so turning them while a note rings changes nothing
 until the next note.</p>
 <ul>
-<li><strong>Strike Pos</strong> (0–1, default 0.25): where on the object
+<li><strong>Strike Pos</strong> (0–1, default 0.17): where on the object
 it's struck. Striking at a mode's node leaves that mode silent;
 <strong>0.5</strong> cancels every even mode, as plucking a string in
 the middle does, for a hollow tone. Near <strong>0</strong> (the edge)
 the low modes are weak and the sound is thin.</li>
-<li><strong>Brightness</strong> (−1 to +1, default 0): tilts the modes'
+<li><strong>Brightness</strong> (−1 to +1, default 0.30): tilts the modes'
 levels. Positive favours the upper modes, negative the lower. The
 overall level stays the same, so Brightness is a tone control, not a
 volume control.</li>
@@ -1138,9 +1138,9 @@ presets, in alphabetical order:</p>
 </tr>
 <tr>
 <td>Init</td>
-<td>Bar, 64 modes</td>
-<td>2 s</td>
-<td>The default patch</td>
+<td>String, all 16 modes</td>
+<td>6 s</td>
+<td>The default patch: bright and long</td>
 </tr>
 <tr>
 <td>Marimba</td>

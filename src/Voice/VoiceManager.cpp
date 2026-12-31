@@ -86,7 +86,9 @@ void VoiceManager::buildDefaultPatch(Voice& voice)
     // ModalBank -> Room -> Final: the object's sound plays into the room, which is what we hear.
     voice.connectModules(modalBankModule,      roomModule,      room1InputAddress);
     voice.connectModules(roomModule,           finalModule,     finalInputAddress);
-    voice.connectModules(slewModule,           roomModule,      room1PitchInputAddress);
+    // The room is tuned once, at the strike, to the note itself: ahead of the Slew, which then still
+    // holds about the voice's previous pitch (the room would be the last note's, and its level too).
+    voice.connectModules(pitchConverterModule, roomModule,      room1PitchInputAddress);
     // Strike excites the bank. connectModules bumps Strike's activeCount, so it receives the
     // MIDI note-on (velocity -> strike strength) that ModalBank itself does not handle.
     voice.connectModules(strikeModule,         modalBankModule, modalBank1InputAddress);
