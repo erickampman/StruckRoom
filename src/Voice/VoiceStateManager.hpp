@@ -30,7 +30,23 @@ public:
     bool isDeactivating() const { return state == VoiceState::Deactivating; };
     bool isInactive() const { return state == VoiceState::Inactive; };
     bool canBeStolen() const;
-    bool startSteal(const pm::UmpMessage& deferredMessage);   // returns false if can't do it.
+    // Fade the sounding note out over 5 ms, with this one waiting to start when it is gone. On a
+    // voice already being stolen, the waiting note is replaced. Returns false if it can't be done.
+    bool startSteal(const pm::UmpMessage& deferredMessage);
+
+    // A steal's timing is exact, so VoiceManager splits its block where this says: the number of
+    // frames until the fade ends (then takeWaitingNote()) or until a note let go while it waited is
+    // due its release (then takeDueRelease()). Far away when neither is coming.
+    static constexpr uint32_t kNever = UINT32_MAX;
+    uint32_t framesToNextChange() const {
+        if (state == VoiceState::Stealing) return duckLength - duckPosition;
+        if (state == VoiceState::Active && deferredNoteOff) return releaseCountdown;
+        return kNever;
+    }
+    struct StealEnd { std::optional<pm::UmpMessage> oldNote, newNote; };
+    StealEnd takeWaitingNote();   // the voice goes Inactive, ready for the new note's note-on
+    std::optional<pm::UmpMessage> takeDueRelease();
+    void setSampleRate(double newSampleRate) { sampleRate = newSampleRate; }
 
     bool isPedalSustained() const { return pedalSustained; }
     void setPedalSustained(bool sustained) { pedalSustained = sustained; }
@@ -45,9 +61,12 @@ public:
 
     VoiceState getState() { return state; }
 
-    // The note this voice is sounding (nullopt when idle), and the mono note stack in press order.
+    // The note this voice belongs to (nullopt when idle; during a steal, the note waiting to start),
+    // and the mono note stack in press order.
     // Used to build note-offs that match on channel and group, not just note number.
-    const std::optional<pm::UmpMessage>& currentNote() const { return currentNoteOn; }
+    const std::optional<pm::UmpMessage>& currentNote() const {
+        return state == VoiceState::Stealing ? deferredNoteOn : currentNoteOn;
+    }
     const std::vector<pm::UmpMessage>& heldNotes() const { return heldNoteStack; }
     // Whether this voice still holds `noteOn` in any form: sounding (held or ringing out), arriving
     // through a steal, or waiting in the mono stack. False once the voice has rung down to silence.
@@ -63,8 +82,9 @@ private:
     double sampleRate = 44100.0;
     bool pedalSustained = false;
     
-    float duckPerSample = 1.0;  // for note stealing
-    float duckMultiplier = 1.0;
+    // Note stealing, in frames: how long the old note's fade is, how far it has got, and where it
+    // was when the waiting note was struck.
+    uint32_t duckLength = 1, duckPosition = 0, waitingSince = 0;
     
     void handleMIDINoteMessageInInactiveState(const pm::UmpMessage& message, uint32_t voiceID);
     bool handleMIDINoteMessageInActiveState(const pm::UmpMessage& message, uint32_t voiceID);
@@ -74,14 +94,17 @@ private:
     void processInInactiveState(uint32_t frameCount, float *inLeft, float *inRight, float *outLeft, float *outRight);
     void processInActiveState(uint32_t frameCount, float *inLeft, float *inRight, float *outLeft, float *outRight);
     void processInDeactivatingState(uint32_t frameCount, float *inLeft, float *inRight, float *outLeft, float *outRight);
-    void processInStealingState(uint32_t frameCount, Voice *voice, float *inLeft, float *inRight, float *outLeft, float *outRight);
+    void processInStealingState(uint32_t frameCount, float *inLeft, float *inRight, float *outLeft, float *outRight);
     
     void copyNoteOnMessageToCurrentNoteOn(const pm::UmpMessage& message);
     void clearCurrentNoteOn();
     
     std::optional<pm::UmpMessage> currentNoteOn = std::nullopt;
     std::optional<pm::UmpMessage> deferredNoteOn = std::nullopt;
+    // The waiting note's release, when its key was let go before it started: due releaseCountdown
+    // frames after the start, so the note is as long as it was played.
     std::optional<pm::UmpMessage> deferredNoteOff = std::nullopt;
+    uint32_t releaseCountdown = 0;
 
     // Stack of physically-held notes in mono/legato mode, in press order.
     // When the currently-playing note is released, the previous note at the

@@ -14,6 +14,7 @@
 
 #include "ModuleFactory.hpp"
 #include "Voice.hpp"
+#include "FadeOut.hpp"
 #include "PitchConverter.hpp"
 #include "ConnectionCommandQueue.hpp"
 
@@ -135,10 +136,16 @@ private:
 
 	Voice* findFreeVoice();
 	Voice* stealVoice(const pm::UmpMessage& msg);
+	Voice* longestWaitingVoice();
 	Voice* findVoiceForMessage(const pm::UmpMessage& msg);
 	void releaseAllNotes(Voice& voice);
 	void releaseNotesOnChannel(Voice& voice, uint8_t group, uint8_t channel);
 	void dropPedalSustain(Voice& voice);
+	FadeOut fadeOut;                  // smooths the cut when voices are silenced at once
+	void fadeOutVoice(Voice& voice);  // call before silencing it
+	void resetSoundModules(Voice& voice);
+	void processVoices(uint32_t frameCount, float *left, float *right);
+	void advanceSteal(Voice& voice);
 	// Channel mode messages, per MIDI: they act on the channel (and group) they arrive on.
 	void allNotesOffOnChannel(uint8_t group, uint8_t channel);   // CC 123
 	void allSoundOffOnChannel(uint8_t group, uint8_t channel);   // CC 120

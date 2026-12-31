@@ -935,6 +935,7 @@ void testChannelModeMessages() {
       check(toneLevel(after, pm::noteToFrequency(60)) < 1e-4 && toneLevel(after, pm::noteToFrequency(67)) > 0.01,
             "C4 is silent at once, G4 still sounds (C4 " + num(toneLevel(after, pm::noteToFrequency(60))) + ")");
       vm.handleMIDIMessage(midi1CC(2, 120, 0));
+      render(vm, 512);   // its 5 ms fade
       check(peakOf(render(vm, 4096)) == 0.0f, "CC 120 on the other channel leaves total silence");
    }
    {  // CC 120 must not make a voice forget other channels' bends (a full Voice::reset would).

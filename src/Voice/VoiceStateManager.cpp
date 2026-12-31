@@ -4,6 +4,9 @@
 //  Created by Eric Kampman on 5/15/25.
 //
 
+#include <algorithm>
+#include <cmath>
+
 #include "pm_midi.h"
 
 #include "Voice.hpp"
@@ -40,12 +43,10 @@ bool isSilent(float threshold, uint32_t frameCount, float *left, float *right) {
     return (rmsL + rmsR) < threshold;   // is adding kosher?
 }
     
-float calcDuckPerSample(double sampleRate)
+static uint32_t duckFrames(double sampleRate)
 {
     const double duckTime = 0.005;
-    const double startValue = 1.0;
-    
-    return startValue/(sampleRate * duckTime);
+    return std::max(1u, uint32_t(std::lround(sampleRate * duckTime)));
 }
 
 inline const char* VoiceStateManager::stateString() const {
@@ -72,16 +73,12 @@ bool VoiceStateManager::wantsMIDIMessage(const pm::UmpMessage& message, uint32_t
     // channels is two notes, each with its own voice and per-note state.
     uint8_t msgNote;
     if (pm::containsNoteNumber(message, msgNote)) {
+        // A voice being stolen belongs to the note waiting for it; the old one is over.
+        if (state == VoiceState::Stealing) {
+            return deferredNoteOn && pm::isSameNote(*deferredNoteOn, message);
+        }
         if (pm::isSameNote(*currentNoteOn, message)) {
             LOG_VOICE("VoiceStateManager::wantsMIDIMessage message is for the current note");
-            return true;
-        }
-        if (deferredNoteOff && pm::isSameNote(*deferredNoteOff, message)) {
-            LOG_VOICE("VoiceStateManager::wantsMIDIMessage message is for the deferred note-off");
-            return true;
-        }
-        if (deferredNoteOn && pm::isSameNote(*deferredNoteOn, message)) {
-            LOG_VOICE("VoiceStateManager::wantsMIDIMessage message is for the deferred note-on");
             return true;
         }
         // Also accept messages for any physically-held note in the stack.
@@ -185,7 +182,7 @@ void VoiceStateManager::process(uint32_t frameCount, Voice *voice, float *outLef
         break;
    case VoiceState::Stealing:
         LOG_VOICE("VoiceStateManager::process - stealing");
-        processInStealingState(frameCount, voice, inLeft, inRight, outLeft, outRight);
+        processInStealingState(frameCount, inLeft, inRight, outLeft, outRight);
         break;
     }
 }
@@ -207,6 +204,9 @@ void VoiceStateManager::handleMIDINoteMessageInInactiveState(const pm::UmpMessag
 bool VoiceStateManager::handleMIDINoteMessageInActiveState(const pm::UmpMessage& message, uint32_t voiceID)
 {
     LOG_VOICE("VoiceStateManager::handleMIDINoteMessageInActiveState id(%d)", voiceID);
+
+    // Released or struck again: a release still owed from a steal is out of date.
+    if (deferredNoteOff && pm::isSameNote(*deferredNoteOff, message)) deferredNoteOff = std::nullopt;
 
     if (pm::isNoteOff(message)) {
         // Remove the released note from the held stack.
@@ -273,9 +273,14 @@ void VoiceStateManager::handleMIDINoteMessageInDeactivatingState(const pm::UmpMe
 bool VoiceStateManager::handleMIDINoteMessageInStealingState(const pm::UmpMessage& message, uint32_t voiceID)
 {
     LOG_VOICE("VoiceStateManager::handleMIDINoteMessageInStealingState id(%d)", voiceID);
-    // unlikely but possible?
+    if (!deferredNoteOn || !pm::isSameNote(*deferredNoteOn, message)) return false;
     if (pm::isNoteOff(message)) {
         deferredNoteOff = pm::makeNoteOffMsgFromOffMsg(message);
+        releaseCountdown = duckPosition - waitingSince;
+    } else if (pm::isNoteOn(message)) {   // struck again before it started
+        deferredNoteOn = pm::makeNoteOnMsgFromOnMsg(message);
+        deferredNoteOff = std::nullopt;
+        waitingSince = duckPosition;
     }
     return false;
 }
@@ -288,6 +293,7 @@ void VoiceStateManager::processInInactiveState(uint32_t frameCount, float *inLef
 void VoiceStateManager::processInActiveState(uint32_t frameCount, float *inLeft, float *inRight, float *outLeft, float *outRight)
 {
     addInToOut(frameCount, inLeft, inRight, outLeft, outRight);
+    if (deferredNoteOff) releaseCountdown -= std::min(releaseCountdown, frameCount);
 }
 
 void VoiceStateManager::processInDeactivatingState(uint32_t frameCount, float *inLeft, float *inRight, float *outLeft, float *outRight)
@@ -312,49 +318,15 @@ void VoiceStateManager::processInDeactivatingState(uint32_t frameCount, float *i
     addInToOut(frameCount, inLeft, inRight, outLeft, outRight);
 }
 
-void VoiceStateManager::processInStealingState(uint32_t frameCount, Voice *voice, float *inLeft, float *inRight, float *outLeft, float *outRight)
+// The old note's fade. VoiceManager starts the waiting note when it ends (framesToNextChange()).
+void VoiceStateManager::processInStealingState(uint32_t frameCount, float *inLeft, float *inRight, float *outLeft, float *outRight)
 {
-    float *ilp = inLeft;
-    float *irp = inRight;
-    float *opl = irp + frameCount;
-    float *olp = outLeft;
-    float *orp = outRight;
-    
-    for(; irp < opl; ++ilp, ++irp, ++olp, ++orp) {
-        duckMultiplier -= duckPerSample;
-        if (duckMultiplier <= 0) {
-            duckMultiplier = 0;
-            break;
-        }
-        *olp += *ilp * duckMultiplier;
-        *orp += *irp * duckMultiplier;
+    for (uint32_t i = 0; i < frameCount && duckPosition < duckLength; ++i) {
+        ++duckPosition;
+        const float gain = 1.0f - float(duckPosition) / float(duckLength);
+        outLeft[i]  += inLeft[i] * gain;
+        outRight[i] += inRight[i] * gain;
     }
-    
-    if (currentNoteOn == std::nullopt || deferredNoteOn == std::nullopt) {
-        LOG_VOICE("VoiceStateManager::processInStealingState -- insufficient info for new note.");
-        state = VoiceState::Inactive;
-        return;
-    }
-
-    // Still ducking — come back next buffer.
-    if (duckMultiplier > 0) {
-        return;
-    }
-
-    // Duck is complete — silence the old note, start the new one.
-    state = VoiceState::Inactive;  // start over so NoteOn is received cleanly
-    if (deferredNoteOff) {
-        voice->handleMIDIMessage(*deferredNoteOff);
-    } else {
-        std::optional<pm::UmpMessage> noteOff = pm::makeNoteOffMsgFromOnMsg(*currentNoteOn);
-        voice->handleMIDIMessage(*noteOff);
-    }
-    voice->handleMIDIMessage(*deferredNoteOn);
-
-    LOG_VOICE("VoiceStateManager::processInStealingState -- back to active with new note.");
-    copyNoteOnMessageToCurrentNoteOn(deferredNoteOn.value());
-    deferredNoteOn = std::nullopt;
-    deferredNoteOff = std::nullopt;
 }
 
 const char *stateString(VoiceState state) {
@@ -376,13 +348,29 @@ bool VoiceStateManager::canBeStolen() const {
     return state != VoiceState::Inactive && state != VoiceState::Stealing;
 }
 
+VoiceStateManager::StealEnd VoiceStateManager::takeWaitingNote() {
+    StealEnd end { currentNoteOn, deferredNoteOn };
+    state = VoiceState::Inactive;   // so the note-on is received cleanly
+    clearCurrentNoteOn();
+    deferredNoteOn = std::nullopt;
+    return end;                     // deferredNoteOff stays: it is the new note's
+}
+
+std::optional<pm::UmpMessage> VoiceStateManager::takeDueRelease() {
+    const std::optional<pm::UmpMessage> noteOff = deferredNoteOff;
+    deferredNoteOff = std::nullopt;
+    return noteOff;
+}
+
 bool VoiceStateManager::startSteal(const pm::UmpMessage& deferredMessage) {
-    if (!canBeStolen()) {
+    if (state == VoiceState::Inactive || !pm::isNoteOn(deferredMessage)) {
         return false;
     }
-    if (!pm::isNoteOn(deferredMessage)) {
-        return false;
+    if (state != VoiceState::Stealing) {   // otherwise the old note's fade just goes on
+        duckLength = duckFrames(sampleRate);
+        duckPosition = 0;
     }
+    waitingSince = duckPosition;
     deferredNoteOn = pm::makeNoteOnMsgFromOnMsg(deferredMessage);
     deferredNoteOff = std::nullopt;
 
@@ -391,9 +379,6 @@ bool VoiceStateManager::startSteal(const pm::UmpMessage& deferredMessage) {
     heldNoteStack.clear();
     deferredRetrigger = std::nullopt;
     pedalSustained = false;   // cancel any deferred NoteOff — steal takes precedence
-
-    duckPerSample = calcDuckPerSample(sampleRate);
-    duckMultiplier = 1.0;  // for note stealing
 
     state = VoiceState::Stealing;
 
@@ -443,7 +428,6 @@ void VoiceStateManager::silence()
     deferredNoteOff = std::nullopt;
     pedalSustained = false;
     silentFrames = 0;
-    duckMultiplier = 1.0;
 }
 
 void  VoiceStateManager::clearCurrentNoteOn()

@@ -3,7 +3,8 @@
 //   - A non-finite excitation sample costs the bank a block, not the mode.
 //   - A ringing mode keeps its level when its pitch moves, by a jump or under vibrato, and a mode
 //     dropped from the count stays silent.
-//   - The output stage turns NaN and infinity into silence and then recovers; reset empties it.
+//   - The output stage turns NaN and infinity into silence and then recovers; reset empties it, and
+//     All Sound Off (CC 120) leaves nothing of the old note in the next one.
 //   - A very low note with a long decay (note 0, Pitch -4, T60 20 s) stays finite and dies away.
 //   - Ringing walls four octaves below the note die away.
 //   - The room's own modes, in their least absorbing room, die away.
@@ -399,6 +400,42 @@ static void testRetuneInstrument() {
    }
 }
 
+// All Sound Off (CC 120) in the middle of a loud low note, then a very soft high one: it must sound as
+// it does on a fresh instrument. Stopped at several moments, since what could be left depends on
+// where the low note's wave was.
+static void testSoundOff() {
+   auto softNote = [](int blocksOfLowNote) {
+      auto vm = makeVoices(48000.0);
+      vm->setVoiceManagerParameter(MODULE_PARAM_ADDRESS(ModuleParamKindMIDI, ModuleInstance1, MIDIParamItemVoiceCount), 1);
+      vm->setParameter(slew1RiseAddress, 1e-8f);   // no glide, as the plugin sets it in poly
+      vm->setParameter(slew1FallAddress, 1e-8f);
+      float L[64], R[64], peak = 0.0f;
+      auto run = [&](int blocks) {
+         peak = 0.0f;
+         for (int k = 0; k < blocks; ++k) {
+            std::fill_n(L, 64, 0.0f);
+            std::fill_n(R, 64, 0.0f);
+            vm->process(64, L, R);
+            for (int i = 0; i < 64; ++i) peak = std::fmax(peak, std::fmax(std::fabs(L[i]), std::fabs(R[i])));
+         }
+         return peak;
+      };
+      if (blocksOfLowNote) {
+         vm->handleMIDIMessage(pm::makeNoteOn(36, 0xFFFF));
+         run(blocksOfLowNote);
+         vm->handleMIDIMessage(pm::fromMidi1Bytes(0xB0, 120, 0));
+         run(5);   // past its 5 ms fade
+      }
+      vm->handleMIDIMessage(pm::makeNoteOn(84, 0x0400));
+      return run(150);
+   };
+   const float fresh = softNote(0);
+   float worst = 0.0f;
+   for (int blocks = 40; blocks < 60; ++blocks) worst = std::fmax(worst, softNote(blocks));
+   CHECK(fresh > 1e-5f && worst < 1.1f * fresh,
+         "a soft note after All Sound Off peaks at %.4f, on a fresh instrument at %.4f", worst, fresh);
+}
+
 int main() {
    testPoles();
    testBankRecovers();
@@ -408,6 +445,7 @@ int main() {
    testFinal();
    testLongRing();
    testRetuneInstrument();
+   testSoundOff();
    testWalls();
    testRoomModes();
 

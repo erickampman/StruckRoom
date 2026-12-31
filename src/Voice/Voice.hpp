@@ -102,6 +102,10 @@ public:
 	void handleMIDIMessage(const pm::UmpMessage& message);
 //	void process(uint32_t frameCount);
     void process(uint32_t frameCount, float *left, float *right);
+
+    // What this voice added to the last sample of the last block: where a fade-out starts if the
+    // voice is cut off now. VoiceManager zeroes it when the voice sits a block out.
+    float lastLeft = 0.0f, lastRight = 0.0f;
 	void dispatchModuleEvent(ModuleEvent event, void* state);
 //	bool dispatchModuleQuery(ModuleQueryProc proc, void* state, ModuleQueryType type);
 	void panic();

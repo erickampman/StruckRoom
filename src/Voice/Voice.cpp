@@ -194,7 +194,13 @@ void Voice::process(uint32_t frameCount, float *left, float *right) {
         ++processCallID;
         final->processProc(processCallID, frameCount, final);
         
+        const float beforeLeft  = frameCount ? left[frameCount - 1]  : 0.0f;
+        const float beforeRight = frameCount ? right[frameCount - 1] : 0.0f;
         voiceStateManager.process(frameCount, this, left, right);
+        if (frameCount) {
+            lastLeft  = left[frameCount - 1]  - beforeLeft;
+            lastRight = right[frameCount - 1] - beforeRight;
+        }
         if (!voiceStateManager.isActive()) {
             currentNoteNumber = 0;
         }
@@ -227,6 +233,7 @@ void Voice::handleMIDIMessage(const pm::UmpMessage& message) {
 
 void Voice::setSampleRate(double inSampleRate) {
     sampleRate = inSampleRate;
+    voiceStateManager.setSampleRate(inSampleRate);
 }
 
 void Voice::startSteal(const pm::UmpMessage& deferredMessage)
