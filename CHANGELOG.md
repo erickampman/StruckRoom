@@ -5,6 +5,8 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
 
 ## [Unreleased]
 
+## [0.9.6] - 2027-01-01
+
 ### Changed
 
 - The editor's knobs are flat: a solid cap with a pointer, and a ring in the panel's colour that
@@ -25,8 +27,7 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
   lower.
 - The output is 2.2 dB louder, nearer the other synths' level; it stays 4 dB under theirs to leave room
   for chords. The new Init is louder than the old one. Presets and saved projects come out 2.2 dB
-  louder
-  too.
+  louder too.
 
 ### Fixed
 
