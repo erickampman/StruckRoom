@@ -22,9 +22,10 @@ All notable changes to StruckRoom. Versions follow the git tags; the format is
   Fixed), and 15 of them have harder mallets: Bending Room, Celesta, Hand Drum, Kalimba Box, Marimba,
   Metal Closet, Rattle Can, Steel Pan, Struck String, Temple Gong, Tine EP, Tubular Chime, Upright
   Piano, Vibraphone and Wood Block. The short ones (Hand Drum, Wood Block, Rattle Can) still measure
-  lower. A firm note on some presets now reaches the output's soft knee.
-- The output is 8.2 dB louder, so the synths play at about the same level: about −18 dBFS RMS for
-  the middle C of the Init it had then; the new Init is louder. Presets and saved projects come out 8.2 dB louder
+  lower.
+- The output is 2.2 dB louder, nearer the other synths' level; it stays 4 dB under theirs to leave room
+  for chords. The new Init is louder than the old one. Presets and saved projects come out 2.2 dB
+  louder
   too.
 
 ### Fixed

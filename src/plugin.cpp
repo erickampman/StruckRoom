@@ -544,10 +544,12 @@ void softKnee(float* buffer, uint32_t frames) {
     }
 }
 
-// Output trim, +8.2 dB: brings the synths to about the same loudness, -18 dBFS RMS over the
-// loudest 400 ms of the default patch's middle C at velocity 100 (it measured -26.2).
+// Output trim, +2.2 dB: 4 dB under the level that brings the synths to about the same loudness, -20 dBFS RMS over the
+// loudest 400 ms of the default patch's middle C at velocity 100 (it measured -26.2). It was
+// -18 at first, but chords of several notes distorted too easily, so all seven came down 2 dB,
+// and the three Struck synths 4 dB more: their strikes line up, so chords peak far above one note.
 // After Master, so presets and saved projects move with it.
-static constexpr float kOutputTrim = 2.5704f;
+static constexpr float kOutputTrim = 1.2882f;
 
 static void applyOutputTrim(float* left, float* right, uint32_t frames) {
     for (uint32_t i = 0; i < frames; ++i) { left[i] *= kOutputTrim; right[i] *= kOutputTrim; }
